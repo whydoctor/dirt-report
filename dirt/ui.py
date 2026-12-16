@@ -34,9 +34,19 @@ RECORD_GROUPS = {
 SOURCE_LABELS = {k: v["name"] for k, v in settings.SOURCES.items()}
 
 
-@st.cache_data(ttl=3600, show_spinner="Loading public records…")
+def _data_version() -> str:
+    """Changes whenever the daily update saves new files, so the app reloads right away."""
+    files = sorted(db.TABLE_DIR.glob("*.csv")) if db.TABLE_DIR.exists() else []
+    return "|".join(f"{f.name}:{f.stat().st_mtime_ns}:{f.stat().st_size}" for f in files)
+
+
 def load() -> dict[str, pd.DataFrame]:
     """Read the saved CSV tables (written by the daily update)."""
+    return _load(_data_version())
+
+
+@st.cache_data(show_spinner="Loading public records…", max_entries=2)
+def _load(version: str) -> dict[str, pd.DataFrame]:
     if not (db.TABLE_DIR / "companies.csv").exists():
         return {}
     out = {}
