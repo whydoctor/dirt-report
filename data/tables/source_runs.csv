@@ -4,3 +4,13 @@ run_at,source,status,rows,message
 2026-12-16 19:39:33,txdot_bids,ok,14327,
 2026-12-16 19:39:33,txdot_planholders,ok,70,
 2026-12-16 19:39:33,txdot_projects,ok,1588,
+2026-12-16 21:22:12,comptroller,failed,0,ValueError: cannot reindex on an axis with duplicate labels
+2026-12-16 21:22:12,houston_permits,ok,61,
+2026-12-16 21:22:12,houston_plats,ok,416,
+2026-12-16 21:22:12,tceq_concrete,ok,246,
+2026-12-16 21:22:12,tceq_industrial,ok,575,
+2026-12-16 21:22:12,tceq_wastewater,ok,92,
+2026-12-16 21:22:12,txdot_bids,failed,0,ValueError: cannot handle a non-unique multi-index!
+2026-12-16 21:22:12,txdot_planholders,ok,70,
+2026-12-16 21:22:12,txdot_projects,ok,1588,
+2026-12-16 21:22:12,usaspending,ok,417,
