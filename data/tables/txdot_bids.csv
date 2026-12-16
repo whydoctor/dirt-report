@@ -1083,7 +1083,6 @@ ccsj,county,vendor_name,company_key,rank,won,bid_amount,let_date,source_url,last
 0912-72-848,Harris,"SOUTHERN ROAD & BRIDGE, LLC",SOUTHERN ROAD AND BRIDGE,3,0,5823633.5,2026-10-07,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-72-848,2026-12-16,2026-12-16
 0912-72-848,Harris,STRUCTURAL INTEGRITY GROUP LLC,STRUCTURAL INTEGRITY GROUP,4,0,5830165.5,2026-10-07,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-72-848,2026-12-16,2026-12-16
 0912-73-222,Galveston,"THOMA-SEA MARINE CONSTRUCTORS, LLC",THOMA SEA MARINE CONSTRUCTORS,1,1,72369054.0,2025-07-02,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-73-222,2026-12-16,2026-12-16
-0912-73-222,Galveston,"THOMA-SEA MARINE CONSTRUCTORS, LLC",THOMA SEA MARINE CONSTRUCTORS,1,1,79906625.0,2026-05-06,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-73-222,2026-12-16,2026-12-16
 0912-73-224,Galveston,"ENVIRONMENTAL ALLIES, INC.",ENVIRONMENTAL ALLIES,2,0,2827418.0,2025-12-02,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-73-224,2026-12-16,2026-12-16
 0912-73-224,Galveston,"MC2 CIVIL, LLC",MC2 CIVIL,3,0,2991125.5,2025-12-02,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-73-224,2026-12-16,2026-12-16
 0912-73-224,Galveston,"ROMAN EMPERORS ROAD, LLC",ROMAN EMPERORS ROAD,4,0,3594518.0,2025-12-02,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-73-224,2026-12-16,2026-12-16
@@ -1851,15 +1850,12 @@ ccsj,county,vendor_name,company_key,rank,won,bid_amount,let_date,source_url,last
 6471-90-001,Fort Bend,ABOVE ALL CONTRACTING LLC,ABOVE ALL CONTRACTING,3,0,992330.0,2024-12-03,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-90-001,2026-12-16,2026-12-16
 6471-90-001,Fort Bend,"B & MS CONSTRUCTION, INC.",B AND MS CONSTRUCTION,8,0,1656484.0,2024-12-03,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-90-001,2026-12-16,2026-12-16
 6471-90-001,Fort Bend,BK FIELD OPERATIONS LLC,BK FIELD OPERATIONS,1,1,732257.0,2024-12-03,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-90-001,2026-12-16,2026-12-16
-6471-90-001,Fort Bend,BK FIELD OPERATIONS LLC,BK FIELD OPERATIONS,2,0,481002.0,2025-04-15,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-90-001,2026-12-16,2026-12-16
 6471-90-001,Fort Bend,"DIGG COMMERCIAL, LLC",DIGG COMMERCIAL,4,0,1085237.0,2024-12-03,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-90-001,2026-12-16,2026-12-16
 6471-90-001,Fort Bend,"ELITE KINGS CONSTRUCTION, LLC",ELITE KINGS CONSTRUCTION,4,0,1347303.8,2025-04-15,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-90-001,2026-12-16,2026-12-16
 6471-90-001,Fort Bend,"HAZMAT INTERNATIONAL, INC.",HAZMAT INTERNATIONAL,5,0,1156025.0,2024-12-03,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-90-001,2026-12-16,2026-12-16
 6471-90-001,Fort Bend,"ISI CONTRACTING, INC.",ISI CONTRACTING,7,0,1605809.0,2024-12-03,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-90-001,2026-12-16,2026-12-16
 6471-90-001,Fort Bend,ROSS SA ENTERPRISE LLC,ROSS SA ENTERPRISE,1,1,427543.0,2025-04-15,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-90-001,2026-12-16,2026-12-16
-6471-90-001,Fort Bend,ROSS SA ENTERPRISE LLC,ROSS SA ENTERPRISE,2,0,743936.0,2024-12-03,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-90-001,2026-12-16,2026-12-16
 6471-90-001,Fort Bend,"ROY JORGENSEN ASSOCIATES, INC.",ROY JORGENSEN ASSOCIATES,3,0,876375.0,2025-04-15,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-90-001,2026-12-16,2026-12-16
-6471-90-001,Fort Bend,"ROY JORGENSEN ASSOCIATES, INC.",ROY JORGENSEN ASSOCIATES,6,0,1396200.0,2024-12-03,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-90-001,2026-12-16,2026-12-16
 6471-93-001,Harris,ABOVE ALL CONTRACTING LLC,ABOVE ALL CONTRACTING,4,0,623300.0,2025-01-14,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-93-001,2026-12-16,2026-12-16
 6471-93-001,Harris,"HAZMAT INTERNATIONAL, INC.",HAZMAT INTERNATIONAL,2,0,581050.0,2025-01-14,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-93-001,2026-12-16,2026-12-16
 6471-93-001,Harris,"ISI CONTRACTING, INC.",ISI CONTRACTING,3,0,615728.0,2025-01-14,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6471-93-001,2026-12-16,2026-12-16
@@ -1884,7 +1880,6 @@ ccsj,county,vendor_name,company_key,rank,won,bid_amount,let_date,source_url,last
 6473-28-001,San Jacinto,"HAZMAT INTERNATIONAL, INC.",HAZMAT INTERNATIONAL,4,0,263720.0,2025-01-15,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6473-28-001,2026-12-16,2026-12-16
 6473-36-001,Fort Bend,BLACKSMITH VENTURES LLC,BLACKSMITH VENTURES,1,1,783389.96,2025-10-21,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6473-36-001,2026-12-16,2026-12-16
 6473-36-001,Fort Bend,"CRACKSEAL OF TEXAS, LLC",CRACKSEAL OF TEXAS,1,1,889835.0,2025-08-26,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6473-36-001,2026-12-16,2026-12-16
-6473-36-001,Fort Bend,"CRACKSEAL OF TEXAS, LLC",CRACKSEAL OF TEXAS,3,0,1286867.5,2025-10-21,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6473-36-001,2026-12-16,2026-12-16
 6473-36-001,Fort Bend,"FYL ENTERPRISES, LLC",FYL ENTERPRISES,2,0,889576.5,2025-10-21,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6473-36-001,2026-12-16,2026-12-16
 6473-63-001,Harris,"ISI CONTRACTING, INC.",ISI CONTRACTING,1,1,4290486.28,2025-01-08,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6473-63-001,2026-12-16,2026-12-16
 6473-63-001,Harris,"ROY JORGENSEN ASSOCIATES, INC.",ROY JORGENSEN ASSOCIATES,2,0,4410005.0,2025-01-08,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6473-63-001,2026-12-16,2026-12-16
@@ -2198,11 +2193,9 @@ ccsj,county,vendor_name,company_key,rank,won,bid_amount,let_date,source_url,last
 6479-09-001,Brazoria,STRUCTURAL INTEGRITY GROUP LLC,STRUCTURAL INTEGRITY GROUP,2,0,307657.0,2025-04-15,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-09-001,2026-12-16,2026-12-16
 6479-11-001,Burleson,ALLIES LAND CLEARING,ALLIES LAND CLEARING,4,0,503000.0,2025-02-11,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-16,2026-12-16
 6479-11-001,Burleson,ArborTrue LLC,ARBORTRUE,3,0,469160.0,2025-04-08,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-16,2026-12-16
-6479-11-001,Burleson,"ICOS MANAGEMENT, LLC",ICOS MANAGEMENT,1,1,410528.0,2025-02-11,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-16,2026-12-16
 6479-11-001,Burleson,"ICOS MANAGEMENT, LLC",ICOS MANAGEMENT,1,1,428730.0,2025-04-08,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-16,2026-12-16
 6479-11-001,Burleson,NO EGO INC.,NO EGO,3,0,500550.0,2025-02-11,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-16,2026-12-16
 6479-11-001,Burleson,"RHINO EQUITY, LLC",RHINO EQUITY,2,0,454100.0,2025-02-11,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-16,2026-12-16
-6479-11-001,Burleson,"RHINO EQUITY, LLC",RHINO EQUITY,2,0,441750.0,2025-04-08,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-16,2026-12-16
 6479-11-001,Burleson,S FOWLER SERVICES LLC,S FOWLER SERVICES,5,0,521935.0,2025-02-11,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-16,2026-12-16
 6479-13-001,Robertson,ABESCAPE GROUP LLC,ABESCAPE GROUP,5,0,376102.11,2025-02-11,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-13-001,2026-12-16,2026-12-16
 6479-13-001,Robertson,"DOUBLE S TRACTOR SERVICES, LLC",DOUBLE S TRACTOR SERVICES,3,0,368259.45,2025-02-11,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-13-001,2026-12-16,2026-12-16
@@ -2578,10 +2571,8 @@ ccsj,county,vendor_name,company_key,rank,won,bid_amount,let_date,source_url,last
 6488-07-001,Trinity,AAD CONTRACTING INC.,AAD CONTRACTING,3,0,279315.0,2026-02-18,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6488-07-001,2026-12-16,2026-12-16
 6488-07-001,Trinity,ABOVE ALL CONTRACTING LLC,ABOVE ALL CONTRACTING,2,0,184420.0,2026-02-18,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6488-07-001,2026-12-16,2026-12-16
 6488-07-001,Trinity,"AUSTIN BARRICADE COMPANY, L.L.C.",AUSTIN BARRICADE COMPANY,1,1,296875.0,2025-08-20,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6488-07-001,2026-12-16,2026-12-16
-6488-07-001,Trinity,"AUSTIN BARRICADE COMPANY, L.L.C.",AUSTIN BARRICADE COMPANY,4,0,279460.0,2026-02-18,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6488-07-001,2026-12-16,2026-12-16
 6488-07-001,Trinity,BK FIELD OPERATIONS LLC,BK FIELD OPERATIONS,1,1,182920.0,2026-02-18,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6488-07-001,2026-12-16,2026-12-16
 6488-07-001,Trinity,"RHINO EQUITY, LLC",RHINO EQUITY,2,0,369385.0,2025-08-20,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6488-07-001,2026-12-16,2026-12-16
-6488-07-001,Trinity,"RHINO EQUITY, LLC",RHINO EQUITY,5,0,293090.0,2026-02-18,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6488-07-001,2026-12-16,2026-12-16
 6488-07-001,Trinity,SCOUT 5 CONSTRUCTION LLC,SCOUT 5 CONSTRUCTION,3,0,419308.2,2025-08-20,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6488-07-001,2026-12-16,2026-12-16
 6488-46-001,Robertson,"A. L. HELMCAMP, INC.",A L HELMCAMP,1,1,40380.0,2025-09-09,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6488-46-001,2026-12-16,2026-12-16
 6488-46-001,Robertson,"TOUCHSTONE RESOURCES, LLC",TOUCHSTONE RESOURCES,2,0,48000.0,2025-09-09,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6488-46-001,2026-12-16,2026-12-16
@@ -3089,11 +3080,9 @@ ccsj,county,vendor_name,company_key,rank,won,bid_amount,let_date,source_url,last
 6498-57-001,Galveston,"MC2 CIVIL, LLC",MC2 CIVIL,4,0,1751350.0,2026-07-14,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6498-57-001,2026-12-16,2026-12-16
 6498-57-001,Galveston,"WINDING ROAD CONSTRUCTION, INC.",WINDING ROAD CONSTRUCTION,2,0,944750.0,2026-07-14,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6498-57-001,2026-12-16,2026-12-16
 6498-61-001,Polk,"AUSTIN BARRICADE COMPANY, L.L.C.",AUSTIN BARRICADE COMPANY,1,1,139589.0,2026-06-29,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6498-61-001,2026-12-16,2026-12-16
-6498-61-001,Polk,"AUSTIN BARRICADE COMPANY, L.L.C.",AUSTIN BARRICADE COMPANY,2,0,206150.0,2026-05-13,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6498-61-001,2026-12-16,2026-12-16
 6498-61-001,Polk,BK FIELD OPERATIONS LLC,BK FIELD OPERATIONS,1,1,156885.0,2026-05-13,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6498-61-001,2026-12-16,2026-12-16
 6498-61-001,Polk,"ODUM SERVICES, LLC",ODUM SERVICES,3,0,321625.0,2026-06-29,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6498-61-001,2026-12-16,2026-12-16
 6498-61-001,Polk,"RHINO EQUITY, LLC",RHINO EQUITY,2,0,150550.0,2026-06-29,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6498-61-001,2026-12-16,2026-12-16
-6498-61-001,Polk,"RHINO EQUITY, LLC",RHINO EQUITY,3,0,246246.25,2026-05-13,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6498-61-001,2026-12-16,2026-12-16
 6498-63-001,Washington,AKA-MATERIALS,AKA MATERIALS,2,0,207895.2,2026-04-14,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6498-63-001,2026-12-16,2026-12-16
 6498-63-001,Washington,"TOUCHSTONE RESOURCES, LLC",TOUCHSTONE RESOURCES,1,1,197551.2,2026-04-14,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6498-63-001,2026-12-16,2026-12-16
 6498-64-001,Washington,"MARTIN MARIETTA MATERIALS, INC.",MARTIN MARIETTA MATERIALS,1,1,287953.0,2026-04-14,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6498-64-001,2026-12-16,2026-12-16
@@ -3101,7 +3090,6 @@ ccsj,county,vendor_name,company_key,rank,won,bid_amount,let_date,source_url,last
 6498-72-001,Trinity,AWP SAFETY,AWP SAFETY,2,0,1540300.0,2026-05-20,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6498-72-001,2026-12-16,2026-12-16
 6498-72-001,Trinity,"FC TRAFFIC CONTROL, LLC",FC TRAFFIC CONTROL,1,1,934175.0,2026-05-20,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6498-72-001,2026-12-16,2026-12-16
 6499-02-001,Houston,AWP SAFETY,AWP SAFETY,1,1,1258375.0,2026-05-04,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6499-02-001,2026-12-16,2026-12-16
-6499-02-001,Houston,AWP SAFETY,AWP SAFETY,2,0,1258375.0,2026-06-04,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6499-02-001,2026-12-16,2026-12-16
 6499-02-001,Houston,"FC TRAFFIC CONTROL, LLC",FC TRAFFIC CONTROL,1,1,1083000.0,2026-06-04,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6499-02-001,2026-12-16,2026-12-16
 6499-08-001,Burleson,BLACKSMITH VENTURES LLC,BLACKSMITH VENTURES,5,0,1109000.0,2026-05-12,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6499-08-001,2026-12-16,2026-12-16
 6499-08-001,Burleson,GARRET SHIELDS INFRASTRUCTURE,GARRET SHIELDS INFRASTRUCTURE,2,0,986200.0,2026-05-12,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6499-08-001,2026-12-16,2026-12-16
