@@ -112,6 +112,13 @@ def collect_txdot_bids(fetch) -> dict:
             "source_url": _record_url(ds, controlling_project_id_ccsj=ccsj),
         })
 
+    # A company can submit more than one bid on a project (e.g. an alternate bid).
+    # Keep its best (lowest) rank.
+    bids_df = pd.DataFrame(bids)
+    if not bids_df.empty:
+        bids_df = (bids_df.sort_values("rank", na_position="last")
+                   .drop_duplicates(subset=["ccsj", "company_key"], keep="first"))
+
     items = [
         {"ccsj": r["controlling_project_id_ccsj"], "item": r["specification_description"].strip()}
         for r in raw_items
@@ -119,7 +126,7 @@ def collect_txdot_bids(fetch) -> dict:
     ]
     return {
         "tables": {
-            "txdot_bids": pd.DataFrame(bids),
+            "txdot_bids": bids_df,
             "txdot_let_projects": pd.DataFrame(list(projects.values())),
             "txdot_bid_items": pd.DataFrame(items).drop_duplicates() if items else pd.DataFrame(columns=["ccsj", "item"]),
         },

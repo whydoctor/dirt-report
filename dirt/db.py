@@ -77,6 +77,12 @@ def upsert_snapshot(con, name: str, new: pd.DataFrame, run_date: str) -> int:
     keys = KEYS[name]
     new = new.copy()
     old = read(con, name)
+    # Sources occasionally list the same record twice. Keep one copy so the merge below
+    # (which matches records by their keys) can never fail on duplicates.
+    if not new.empty and set(keys).issubset(new.columns):
+        new = new.drop_duplicates(subset=keys, keep="first")
+    if not old.empty and set(keys).issubset(old.columns):
+        old = old.drop_duplicates(subset=keys, keep="first")
     if new.empty and old.empty:
         return 0
     new["last_seen"] = run_date

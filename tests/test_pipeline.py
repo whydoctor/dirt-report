@@ -321,3 +321,24 @@ def test_plat_creates_high_relevance_lead(built_db):
     comp = db.read(built_db, "companies").set_index("company_key")
     key = [k for k in comp.index if k.startswith("BRIDGELAND DEVELOPMENT")][0]
     assert comp.loc[key, "relevance"] == 3 and comp.loc[key, "lead_type"] == "Project activity"
+
+
+
+def test_duplicate_records_do_not_break_daily_merge(tmp_path):
+    """Real case: a company with two bids on one project, and a business listed twice."""
+    import pandas as pd
+    con = db.connect(tmp_path / "d.db")
+    dup = pd.DataFrame([{"business_id": "A", "name": "GENCO SERVICES"}, {"business_id": "A", "name": "GENCO SERVICES"},
+                        {"business_id": "B", "name": "OTHER"}])
+    db.upsert_snapshot(con, "businesses", dup, "2026-12-15")
+    db.upsert_snapshot(con, "businesses", dup, "2026-12-16")   # second day used to crash here
+    df = db.read(con, "businesses")
+    assert sorted(df["business_id"]) == ["A", "B"]
+
+
+def test_alternate_bids_keep_best_rank():
+    rows = load("txdot_bids.json")
+    extra = dict(rows[1], bid_rank_sequence_number="4", bid_total_amount="999999.0")  # Jackson bids again
+    bids = collectors.collect_txdot_bids(lambda ds, p: load("txdot_bid_items.json") if "specification_description" in p["$select"] else rows + [extra])["tables"]["txdot_bids"]
+    jackson = bids[bids["company_key"] == "JACKSON EXCAVATION"]
+    assert len(jackson) == 1 and jackson.iloc[0]["rank"] == 2
