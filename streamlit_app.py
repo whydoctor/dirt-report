@@ -10,7 +10,7 @@ import streamlit as st
 
 from dirt import settings, ui
 
-st.set_page_config(page_title="Dirt Report", page_icon="🚜", layout="wide")
+st.set_page_config(page_title="Dirt Report", page_icon="assets/favicon.png", layout="wide")
 st.markdown(ui.CSS, unsafe_allow_html=True)
 
 ORANGE, LIGHT, GRAY = "#F97316", "#FDBA74", "#6B7280"
@@ -624,12 +624,12 @@ def page_data():
 
 # =============================================================================
 pages = [
-    st.Page(page_overview, title="Overview", icon="📊", default=True),
-    st.Page(page_county, title="Leads by county", icon="📍", url_path="leads-by-county"),
-    st.Page(page_leads, title="Leads search", icon="🎯", url_path="leads-search"),
-    st.Page(page_companies, title="Companies", icon="🏢", url_path="companies"),
-    st.Page(page_projects, title="Projects map", icon="🛣️", url_path="projects-map"),
-    st.Page(page_data, title="Data", icon="📄", url_path="data"),
+    st.Page(page_overview, title="Overview", default=True),
+    st.Page(page_county, title="Leads by county", url_path="leads-by-county"),
+    st.Page(page_leads, title="Leads search", url_path="leads-search"),
+    st.Page(page_companies, title="Companies", url_path="companies"),
+    st.Page(page_projects, title="Projects map", url_path="projects-map"),
+    st.Page(page_data, title="Data", url_path="data"),
 ]
 if __name__ == "__main__":  # lets tests import the page functions without running navigation
     st.navigation(pages).run()
