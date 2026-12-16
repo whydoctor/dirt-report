@@ -633,3 +633,5 @@ pages = [
 ]
 if __name__ == "__main__":  # lets tests import the page functions without running navigation
     st.navigation(pages).run()
+    with st.sidebar:  # placed after the page runs so it sits at the bottom of the sidebar
+        st.caption("Built by Cody Cantrell")
