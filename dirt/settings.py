@@ -1,0 +1,135 @@
+"""Central settings for Dirt Report.
+
+Everything you might want to tweak (counties, trades, scoring weights) lives here,
+so the rest of the code does not need to change.
+"""
+
+# ---------------------------------------------------------------------------
+# Counties
+# ---------------------------------------------------------------------------
+# County name -> Texas Comptroller county code.
+# Comptroller codes are (federal FIPS county code + 1) / 2, e.g. Harris FIPS 201 -> 101.
+# Verified against live Comptroller records for Harris (101), Brazos (021),
+# Montgomery (170) and Waller (237).
+COUNTIES = {
+    "Austin": "008",
+    "Brazoria": "020",
+    "Brazos": "021",
+    "Burleson": "026",
+    "Chambers": "036",
+    "Colorado": "045",
+    "Fayette": "075",
+    "Fort Bend": "079",
+    "Galveston": "084",
+    "Grimes": "093",
+    "Harris": "101",
+    "Houston": "113",
+    "Leon": "145",
+    "Liberty": "146",
+    "Madison": "157",
+    "Matagorda": "161",
+    "Montgomery": "170",
+    "Polk": "187",
+    "Robertson": "198",
+    "San Jacinto": "204",
+    "Trinity": "228",
+    "Walker": "236",
+    "Waller": "237",
+    "Washington": "239",
+    "Wharton": "241",
+}
+COMPTROLLER_CODE_TO_COUNTY = {code: name for name, code in COUNTIES.items()}
+
+# ---------------------------------------------------------------------------
+# Data sources (all on data.texas.gov, the official Texas open data portal)
+# ---------------------------------------------------------------------------
+SOCRATA_DOMAIN = "https://data.texas.gov"
+
+SOURCES = {
+    "txdot_bids": {
+        "name": "TxDOT Bid Tabulations",
+        "agency": "Texas Department of Transportation",
+        "dataset": "de7b-7dna",
+        "page": "https://data.texas.gov/d/de7b-7dna",
+        "what": "Every company that bid on a TxDOT-let project in the last 24 months, its rank, and the bid items.",
+    },
+    "txdot_projects": {
+        "name": "TxDOT Project Information",
+        "agency": "Texas Department of Transportation",
+        "dataset": "drau-zphx",
+        "page": "https://data.texas.gov/d/drau-zphx",
+        "what": "Upcoming and recently let TxDOT projects: work type, location, estimated cost and letting dates.",
+    },
+    "txdot_planholders": {
+        "name": "TxDOT Plan Holders",
+        "agency": "Texas Department of Transportation",
+        "dataset": "jd6h-b87p",
+        "page": "https://data.texas.gov/d/jd6h-b87p",
+        "what": "Companies that requested plans for projects that are open for bids right now.",
+    },
+    "comptroller": {
+        "name": "Active Sales Tax Permit Holders",
+        "agency": "Texas Comptroller of Public Accounts",
+        "dataset": "jrea-zgmq",
+        "page": "https://data.texas.gov/d/jrea-zgmq",
+        "what": "Active businesses by industry code (NAICS) and county, with the date their permit was issued.",
+    },
+    "tceq_concrete": {
+        "name": "TCEQ Water Quality General Permits (concrete plants)",
+        "agency": "Texas Commission on Environmental Quality",
+        "dataset": "6pm5-am5m",
+        "page": "https://data.texas.gov/d/6pm5-am5m",
+        "what": "Concrete production facilities (permit TXG11xxxx), which typically run loaders.",
+    },
+}
+
+# ---------------------------------------------------------------------------
+# Trades (NAICS industry codes) and how relevant each is to compact loaders
+# relevance: 3 = high, 2 = medium, 1 = low
+# ---------------------------------------------------------------------------
+NAICS = {
+    238910: ("Site preparation contractors", 3),
+    561730: ("Landscaping services", 3),
+    237110: ("Water and sewer line construction", 3),
+    238110: ("Poured concrete / flatwork contractors", 3),
+    237310: ("Highway, street and bridge construction", 2),
+    237990: ("Other heavy and civil construction", 2),
+    238990: ("Other specialty trade contractors (fencing, paving, etc.)", 2),
+    236115: ("New single-family home builders", 2),
+    236220: ("Commercial building construction", 2),
+    562119: ("Waste collection (other)", 2),
+    115112: ("Soil preparation, planting and cultivating", 2),
+    113310: ("Logging", 2),
+    327320: ("Ready-mix concrete", 2),
+}
+
+# Comptroller organization types treated as registered business entities.
+# Anything else (for example individual sole owners) is handled in privacy mode:
+# only a business name that differs from the owner's name is kept, and the
+# owner's name, taxpayer number and street address are never stored.
+BUSINESS_ORG_TYPES = {"CL", "CT", "PL"}
+
+# A business counts as "new" if its permit was issued within this many days.
+NEW_BUSINESS_DAYS = 365
+
+# ---------------------------------------------------------------------------
+# Scoring weights (points out of 100). Change these to re-balance the scores.
+# ---------------------------------------------------------------------------
+SALES_WEIGHTS = {
+    "wins": 30,            # TxDOT projects won (scaled, max at 10 wins)
+    "bids": 10,            # TxDOT bids submitted (scaled, max at 20 bids)
+    "relevance": 25,       # how loader-heavy the documented work or trade is
+    "recency": 15,         # how recent the latest documented activity is
+    "multi_county": 5,     # active in several counties (scaled, max at 4)
+    "new_business": 15,    # new businesses often need their first machines
+    "concrete_plant": 10,  # concrete plants run loaders year-round
+}
+
+RENTAL_WEIGHTS = {
+    "recent_short_win": 30,  # won a short job (<=120 working days) in the last 180 days
+    "recent_win": 20,        # won any job in the last 180 days (used if no short win)
+    "few_wins": 15,          # only 1-2 wins: one-off jobs suit renting
+    "relevance": 25,
+    "very_new_business": 20, # permit issued within 180 days: may rent before buying
+    "bidding_now": 10,       # currently holds plans for an open letting
+}

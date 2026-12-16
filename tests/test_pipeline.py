@@ -1,0 +1,203 @@
+"""Tests for the Dirt Report pipeline.
+
+The fixture files in tests/fixtures/ are REAL records copied from data.texas.gov
+on 2026-12-16. They are used here only to check that parsing, privacy rules,
+relevance and scoring behave correctly; they are never shown in the app.
+The one synthetic record below (an individual sole owner) is clearly marked.
+"""
+import json
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from dirt import build, collectors, db, names, relevance, settings
+
+FIX = Path(__file__).parent / "fixtures"
+
+
+def load(name):
+    return json.loads((FIX / name).read_text())
+
+
+def fake_fetch(dataset, params):
+    if dataset == settings.SOURCES["txdot_bids"]["dataset"]:
+        return load("txdot_bid_items.json") if "specification_description" in params["$select"] else load("txdot_bids.json")
+    return {
+        settings.SOURCES["txdot_projects"]["dataset"]: load("txdot_projects.json"),
+        settings.SOURCES["txdot_planholders"]["dataset"]: load("txdot_planholders.json"),
+        settings.SOURCES["comptroller"]["dataset"]: load("comptroller.json"),
+        settings.SOURCES["tceq_concrete"]["dataset"]: load("tceq_concrete.json"),
+    }[dataset]
+
+
+# --- names -------------------------------------------------------------------
+def test_normalize_strips_suffixes_and_punctuation():
+    assert names.normalize("JACKSON EXCAVATION, LLC") == "JACKSON EXCAVATION"
+    assert names.normalize("A. L. HELMCAMP, INC.") == "A L HELMCAMP"
+    assert names.normalize("Texas Lawns & Maintenance LLC") == "TEXAS LAWNS AND MAINTENANCE"
+    assert names.normalize("THE TRUESDELL CORPORATION") == "TRUESDELL"
+
+
+def test_normalize_does_not_merge_different_companies():
+    assert names.normalize("BIG CREEK CONSTRUCTION, LTD.") != names.normalize("BIG CREEK CONCRETE, LTD.")
+
+
+# --- relevance ---------------------------------------------------------------
+def test_item_relevance():
+    assert relevance.classify_text("EXCAVATION")[0] == 3
+    assert relevance.classify_text("PREPARING RIGHT OF WAY")[0] == 3
+    assert relevance.classify_text("METAL BEAM GUARD FENCE")[0] == 0   # guard fence is not loader work
+    assert relevance.classify_text("RETROREFLECTORIZED PAVEMENT MARKINGS")[0] == 0
+    assert relevance.classify_text(None) == (0, None)
+
+
+def test_naics_relevance():
+    assert relevance.classify_naics("561730")[0] == 3
+    assert relevance.classify_naics(999999)[0] == 0
+
+
+# --- collectors --------------------------------------------------------------
+def test_bids_exclude_engineer_estimate_and_mark_winner():
+    out = collectors.collect_txdot_bids(fake_fetch)["tables"]
+    bids = out["txdot_bids"]
+    assert not bids["vendor_name"].str.contains("Estimate").any()
+    winner = bids[bids["won"]]
+    assert set(winner["vendor_name"]) == {"DIAMOND R CONTRACTING, LLC"}  # only rank-1 rows in the fixture
+    proj = out["txdot_let_projects"].set_index("ccsj")
+    assert proj.loc["6499-91-001", "engineer_estimate"] == 758000.0
+    assert len(out["txdot_bid_items"]) == 44  # 45 rows minus the one with no description
+
+
+def test_projects_parse_coordinates():
+    df = collectors.collect_txdot_projects(fake_fetch)["tables"]["txdot_projects"]
+    assert len(df) == 3 and df["latitude"].notna().all()
+
+
+def test_comptroller_entity_kept_with_details():
+    df = collectors.collect_comptroller(fake_fetch)["tables"]["businesses"]
+    row = df[df["name"] == "GOLD ROSE LANDSCAPING LLC"].iloc[0]
+    assert row["county"] == "Harris" and row["address"] == "14087 AMBROSE ST"
+    assert row["trade"] == "Landscaping services"
+
+
+def test_privacy_individual_without_business_name_is_dropped():
+    # SYNTHETIC record (not real): an individual whose outlet name is just their own name.
+    r = {"taxpayer_number": "10000000000", "outlet_number": "1", "taxpayer_name": "JANE Q PUBLIC",
+         "outlet_name": "JANE Q PUBLIC", "outlet_address": "1 MAIN ST", "outlet_city": "HOUSTON",
+         "outlet_zip_code": "77000", "outlet_county_code": "101", "outlet_naics_code": "561730",
+         "outlet_permit_issue_date": "2026-12-01T00:00:00.000", "taxpayer_organization_type": "IS"}
+    assert collectors.privacy_filter_comptroller(r) is None
+
+
+def test_privacy_individual_with_business_name_hides_personal_details():
+    # SYNTHETIC record (not real).
+    r = {"taxpayer_number": "10000000000", "outlet_number": "1", "taxpayer_name": "JANE Q PUBLIC",
+         "outlet_name": "PUBLIC LAWN CARE", "outlet_address": "1 MAIN ST", "outlet_city": "HOUSTON",
+         "outlet_zip_code": "77000", "outlet_county_code": "101", "outlet_naics_code": "561730",
+         "outlet_permit_issue_date": "2026-12-01T00:00:00.000", "taxpayer_organization_type": "IS"}
+    rec = collectors.privacy_filter_comptroller(r)
+    assert rec["name"] == "PUBLIC LAWN CARE"
+    assert rec["address"] is None and rec["legal_name"] is None
+    assert "10000000000" not in rec["business_id"] and "10000000000" not in rec["source_url"]
+    assert "taxpayer_name" not in rec["_raw"] and "taxpayer_number" not in rec["_raw"]
+    # stable across runs
+    assert rec["business_id"] == collectors.privacy_filter_comptroller(r)["business_id"]
+
+
+def test_comptroller_rejects_counties_outside_coverage():
+    r = load("comptroller.json")[0] | {"outlet_county_code": "227"}  # Travis
+    assert collectors.privacy_filter_comptroller(r) is None
+
+
+# --- full pipeline -----------------------------------------------------------
+@pytest.fixture()
+def env(tmp_path, monkeypatch):
+    import run_update
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "work.db")
+    monkeypatch.setattr(db, "TABLE_DIR", tmp_path / "tables")
+    monkeypatch.setattr(run_update, "RAW_DIR", tmp_path / "raw")
+    return run_update, tmp_path
+
+
+@pytest.fixture()
+def built_db(env):
+    run_update, tmp_path = env
+    assert run_update.main(fetch=fake_fetch) == 0
+    con = db.connect()
+    yield con
+    con.close()
+
+
+def test_daily_cycle_rebuilds_from_saved_csv_and_keeps_history(env):
+    """Simulates two GitHub runs: each starts with no database, only the saved CSV files."""
+    run_update, tmp_path = env
+    run_update.main(fetch=fake_fetch)
+    first = db.read_csv_table(tmp_path / "tables" / "companies.csv")
+    (tmp_path / "work.db").unlink()                      # GitHub starts each run clean
+    run_update.main(fetch=fake_fetch)
+    second = db.read_csv_table(tmp_path / "tables" / "companies.csv")
+    assert list(first["company_key"]) == list(second["company_key"])
+    runs = db.read_csv_table(tmp_path / "tables" / "source_runs.csv")
+    assert len(runs) == 10                                # 5 sources x 2 runs, history kept
+    bids = db.read_csv_table(tmp_path / "tables" / "txdot_bids.csv")
+    assert bids["first_seen"].notna().all()
+
+
+def test_failed_source_keeps_previous_data(env):
+    run_update, tmp_path = env
+    run_update.main(fetch=fake_fetch)
+
+    def broken(dataset, params):
+        if dataset == settings.SOURCES["tceq_concrete"]["dataset"]:
+            raise RuntimeError("server down")
+        return fake_fetch(dataset, params)
+
+    assert run_update.main(fetch=broken) == 0             # other sources still succeed
+    plants = db.read_csv_table(tmp_path / "tables" / "concrete_plants.csv")
+    assert len(plants) == 2                               # last good data kept
+    runs = db.read_csv_table(tmp_path / "tables" / "source_runs.csv")
+    assert (runs["status"] == "failed").sum() == 1
+
+
+def test_pipeline_builds_companies(built_db):
+    comp = db.read(built_db, "companies").set_index("company_key")
+    # Diamond R won the debris-removal job (high loader relevance)
+    d = comp.loc["DIAMOND R CONTRACTING"]
+    assert d["txdot_wins_24m"] == 1 and d["relevance"] == 3
+    assert "won 1 TxDOT project" in d["sales_reasons"]
+    # Losing bidder on the intersection job still gets the earthwork evidence
+    big = comp.loc["BIG CREEK CONSTRUCTION"]
+    assert big["txdot_wins_24m"] == 0 and big["txdot_bids_24m"] == 1
+    assert "earthwork" in big["relevance_reasons"]
+    # New landscaping business is a lead even with no project activity
+    g = comp.loc["GOLD ROSE LANDSCAPING"]
+    assert g["lead_type"] in ("New business", "Registered business")
+    # Concrete plant operator appears once, with both plants
+    assert comp.loc["PORTER READY MIX"]["concrete_plants"] == 2
+
+
+def test_every_evidence_row_has_a_source_link(built_db):
+    ev = db.read(built_db, "evidence")
+    assert ev["url"].str.startswith("https://data.texas.gov").all()
+
+
+def test_history_is_preserved_when_a_record_disappears(tmp_path):
+    import pandas as pd
+    con = db.connect(tmp_path / "h.db")
+    db.upsert_snapshot(con, "concrete_plants", pd.DataFrame([{"permit_no": "A", "operator": "X"},
+                                                           {"permit_no": "B", "operator": "Y"}]), "2026-01-01")
+    db.upsert_snapshot(con, "concrete_plants", pd.DataFrame([{"permit_no": "A", "operator": "X2"}]), "2026-02-01")
+    df = db.read(con, "concrete_plants").set_index("permit_no")
+    assert df.loc["A", "operator"] == "X2" and df.loc["A", "first_seen"] == "2026-01-01"
+    assert df.loc["A", "last_seen"] == "2026-02-01"
+    assert df.loc["B", "last_seen"] == "2026-01-01"  # kept, not deleted
+
+
+def test_scores_stay_in_range():
+    s, why = build.score_sales({"wins": 50, "bids": 99, "relevance": 3, "last_activity": "2026-12-01",
+                                "counties": 9, "permit_age": 10, "plant": True}, date(2026, 12, 16))
+    assert 0 <= s <= 100 and why
+    r, _ = build.score_rental({"short_recent_wins": 1, "recent_wins": 1, "wins": 1, "relevance": 3,
+                               "permit_age": 10, "bidding_now": 2})
+    assert 0 <= r <= 100
