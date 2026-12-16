@@ -22,6 +22,7 @@ every lead to the public record behind it.
 | Water Quality General Permits | TCEQ | Concrete plants, and new industrial facilities (yards, recycling, mulch, materials) |
 | Water Quality Individual Permits | TCEQ | New wastewater plants — usually a new subdivision or development |
 | Federal contract awards | USAspending.gov | Federal construction and landscaping contracts performed in these counties |
+| Subdivision plat reports | City of Houston | New subdivisions with developer, lots and acreage (Houston and its ETJ) |
 | Weekly permit report | City of Houston | Site work, new construction and demolition permits (addresses only; no company names) |
 
 All are free official sources. The app updates itself every morning.
@@ -118,7 +119,7 @@ data.texas.gov ──► GitHub Actions (daily) ──► data/tables/*.csv ─�
 | `streamlit_app.py` | The web app |
 | `tests/` | Automated checks, run before every update. Fixtures are real records copied from data.texas.gov |
 
-**Privacy.** Only business information is shown. For businesses registered to an individual owner, only a business
+**Privacy.** Only business information is shown. Plat applicants' personal names and phone numbers are never stored, and developers listed under a person's name are skipped. For businesses registered to an individual owner, only a business
 name that differs from the owner's name is kept; the owner's name, taxpayer number and street address are never stored.
 
 **Run locally (optional):** `pip install -r requirements.txt`, then `python run_update.py`, then `streamlit run streamlit_app.py`.

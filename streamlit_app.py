@@ -52,6 +52,29 @@ def selected_row(event):
     return rows[0] if rows else None
 
 
+@st.dialog("Company profile", width="large")
+def company_dialog(key: str):
+    company_detail(ui.load(), key)
+
+
+def open_company(df, event, table_key: str):
+    """Open the company profile in a pop-up when the user clicks a row.
+
+    It opens only when the selected row changes, so re-sorting or filtering the table
+    (which can leave a row position selected) never pops it open again by itself.
+    To reopen the same company, unselect the row and select it again.
+    """
+    row = selected_row(event)
+    memo = st.session_state.setdefault("_opened", {})
+    if row is None:
+        memo.pop(table_key, None)
+        return
+    if memo.get(table_key) != row:
+        memo[table_key] = row
+        if row < len(df):
+            company_dialog(df.iloc[row]["company_key"])
+
+
 def style(fig):
     fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
     return fig
@@ -87,13 +110,15 @@ def page_overview():
 
     # ---- Recent public records -------------------------------------------
     st.subheader("Recent public records")
-    st.caption("New permits, contract wins, bids and business registrations tied to a named company — "
-               "signs a company may be in the market. Select a row for the full company profile.")
-    f1, f2 = st.columns([3, 1])
-    groups = ["New permits", "Contract wins & bids", "Bidding now", "New businesses"]
-    picked = f1.pills("Show", groups, selection_mode="multi",
-                      default=["New permits", "Contract wins & bids", "New businesses"], label_visibility="collapsed")
-    days = f2.selectbox("Window", [30, 60, 90, 180], index=2, format_func=lambda d: f"Last {d} days",
+    st.caption("New permits, subdivision plats, contract wins and bids tied to a named company — "
+               "signs a company may be in the market. Select a row to open the company profile.")
+    groups = ["New permits", "New subdivisions", "Contract wins & bids", "Bidding now"]
+    picked = st.pills("Show", groups, selection_mode="multi",
+                      default=["New permits", "New subdivisions", "Contract wins & bids"], label_visibility="collapsed")
+    f2, f3, _ = st.columns([2, 2, 4])
+    order = f2.selectbox("Sort", ["Highest sales score", "Highest rental score", "Newest first"],
+                         label_visibility="collapsed")
+    days = f3.selectbox("Window", [30, 60, 90, 180], index=2, format_func=lambda d: f"Last {d} days",
                         label_visibility="collapsed")
     ev = data["evidence"].copy()
     ev = ev[ev["county"].isin(counties)]
@@ -110,62 +135,90 @@ def page_overview():
     feed["date"] = feed["date"].str[:10]
     # one row per company, record type and day (a bidder on a multi-county project appears once)
     feed = feed.drop_duplicates(subset=["company_key", "source", "date"])
-    feed = feed.sort_values(["date", "sales_score"], ascending=[False, False]).reset_index(drop=True)
-    st.markdown(f"**{len(feed):,} records**")
-    event = table(feed, ["date", "name", "role", "county", "sales_score"], height=420, select=True, key="feed")
-    row = selected_row(event)
-    if row is not None:
-        company_detail(data, feed.iloc[row]["company_key"])
+    sort_cols = {"Highest sales score": ["sales_score", "date"], "Highest rental score": ["rental_score", "date"],
+                 "Newest first": ["date", "sales_score"]}[order]
+    # one row per company: its latest record, with a count of the others
+    counts = feed.groupby("company_key").size()
+    feed = feed.sort_values("date", ascending=False).drop_duplicates("company_key").copy()
+    more = feed["company_key"].map(counts) - 1
+    feed["role"] = feed["role"] + more.map(lambda n: f" (+{n} more)" if n > 0 else "")
+    feed = feed.sort_values(sort_cols, ascending=False).reset_index(drop=True)
+    score_col = "rental_score" if order == "Highest rental score" else "sales_score"
+    st.markdown(f"**{len(feed):,} companies with new records**")
+    event = table(feed, ["date", "name", "role", "county", score_col], height=420, select=True, key="feed")
+    open_company(feed, event, "feed")
+
+    # ---- New businesses ----------------------------------------------------
+    st.subheader("New businesses")
+    st.caption("Businesses in loader-heavy trades that registered in the last 12 months — new companies often need "
+               "their first machines. Newest first.")
+    nb = comp[comp["lead_type"] == "New business"].sort_values(["permit_date", "sales_score"], ascending=False).head(50)
+    nb = nb.reset_index(drop=True)
+    nb["permit_date"] = nb["permit_date"].astype(str).str[:10]
+    cfg_nb = {"permit_date": st.column_config.TextColumn("Registered", width="small")}
+    ev_nb = st.dataframe(nb[["permit_date", "name", "trade", "county_short", "sales_score"]], hide_index=True,
+                         width="stretch", height=380, on_select="rerun", selection_mode="single-row", key="newbiz",
+                         column_config={**{c: COL[c] for c in ["name", "trade", "county_short", "sales_score"]}, **cfg_nb})
+    open_company(nb, ev_nb, "newbiz")
 
     # ---- Top leads ---------------------------------------------------------
     st.divider()
     a, b = st.columns(2)
     with a:
         st.subheader("Top sales leads")
-        table(comp.sort_values("sales_score", ascending=False).head(10), ["name", "county_short", "sales_score"], narrow=True)
+        top_s = comp.sort_values("sales_score", ascending=False).head(10).reset_index(drop=True)
+        open_company(top_s, table(top_s, ["name", "county_short", "sales_score"], narrow=True, select=True, key="ov_sales"), "ov_sales")
     with b:
         st.subheader("Top rental leads")
-        table(comp.sort_values("rental_score", ascending=False).head(10), ["name", "county_short", "rental_score"], narrow=True)
+        top_r = comp.sort_values("rental_score", ascending=False).head(10).reset_index(drop=True)
+        open_company(top_r, table(top_r, ["name", "county_short", "rental_score"], narrow=True, select=True, key="ov_rental"), "ov_rental")
     disclaimer()
 
 
 # =============================================================================
 def page_county():
     data = ui.require_data()
-    st.title("County view")
+    st.title("Leads by county")
     county = st.selectbox("County", list(settings.COUNTIES), index=list(settings.COUNTIES).index("Harris"))
     comp = ui.companies_in(data, [county])
     ev = data["evidence"]; ev = ev[ev["county"] == county]
+
+    st.subheader("Recent public records")
+    st.caption("Newest records tied to a company in this county (High and Medium loader fit). "
+               "Select a row to open the company profile and its source links.")
+    if ev.empty:
+        st.info(f"No public records found for {county} County in the current sources.")
+        return
+    fit = comp.set_index("company_key")["relevance_level"]
+    recent = ev[(ev["date"].fillna("") <= date.today().isoformat())
+                & ev["company_key"].map(fit).isin(["High", "Medium"])]
+    recent = recent.sort_values("date", ascending=False).head(60).copy()
+    recent["date"] = recent["date"].str[:10]
+    recent = recent.reset_index(drop=True)
+    event = table(recent, ["date", "name", "role", "detail"], height=380, select=True, key="county_feed", narrow=True)
+    open_company(recent, event, "county_feed")
+
+    a, b = st.columns(2)
+    with a:
+        st.subheader("Top sales leads")
+        top_s = comp.sort_values("sales_score", ascending=False).head(12).reset_index(drop=True)
+        e1 = table(top_s, ["name", "sales_score"], select=True, key="county_sales", narrow=True)
+        open_company(top_s, e1, "county_sales")
+    with b:
+        st.subheader("Top rental leads")
+        top_r = comp.sort_values("rental_score", ascending=False).head(12).reset_index(drop=True)
+        e2 = table(top_r, ["name", "rental_score"], select=True, key="county_rental", narrow=True)
+        open_company(top_r, e2, "county_rental")
+
     proj = data["txdot_projects"]; proj = proj[proj["county"] == county] if not proj.empty else proj
     sp = data.get("site_permits", pd.DataFrame())
     sp = sp[sp["county"] == county] if not sp.empty else sp
-
     st.markdown(f"**Data coverage in {county} County** {ui.label('derived')}")
     m = st.columns(4)
     m[0].metric("Companies", f"{len(comp):,}")
     m[1].metric("Public records", f"{len(ev):,}")
     m[2].metric("TxDOT projects", f"{len(proj):,}")
     m[3].metric("City permits (site work)", f"{len(sp):,}")
-    if ev.empty:
-        st.info(f"No public records found for {county} County in the current sources.")
-        return
-
-    a, b = st.columns(2)
-    with a:
-        st.subheader("Top sales leads")
-        table(comp.sort_values("sales_score", ascending=False).head(12), ["name", "sales_score"], narrow=True)
-    with b:
-        st.subheader("Top rental leads")
-        table(comp.sort_values("rental_score", ascending=False).head(12), ["name", "rental_score"], narrow=True)
-
-    st.subheader("Recent public records")
-    recent = ev[ev["date"].fillna("") <= date.today().isoformat()].sort_values("date", ascending=False).head(60).copy()
-    recent["date"] = recent["date"].str[:10]
-    recent = recent.reset_index(drop=True)
-    event = table(recent, ["date", "name", "role", "detail", "url"], height=380, select=True, key="county_feed")
-    row = selected_row(event)
-    if row is not None:
-        company_detail(data, recent.iloc[row]["company_key"])
     disclaimer()
 
 
@@ -175,14 +228,14 @@ def page_leads():
     counties = ui.county_filter()
     comp = ui.companies_in(data, counties).copy()
 
-    st.title("Leads")
+    st.title("Leads search")
     st.markdown(f"{ui.label('inference')} Scores and loader fit are calculated from public records to help "
                 "you prioritize. Select a lead to see exactly why it scored the way it did.")
 
     f1, f2, f3, f4 = st.columns([2, 3, 2, 1])
     sort = f1.radio("Rank by", ["Sales score", "Rental score"], horizontal=True)
     types = f2.multiselect("Lead type", ["Activity", "New business", "Registered"], default=["Activity", "New business"],
-                           help="Activity = documented bids, contracts or permits. New business = registered in the last "
+                           help="Activity = documented bids, contracts, permits or plats. New business = registered in the last "
                                 "12 months. Registered = existing business in a loader-heavy trade, no other records yet.")
     rel = f3.multiselect("Loader fit", ["High", "Medium", "Low", "None"], default=["High", "Medium"])
     min_score = f4.number_input("Min score", 0, 100, 20, step=5)
@@ -200,10 +253,7 @@ def page_leads():
     export = view.drop(columns=["company_key", "county_short"]).copy()
     st.download_button("Download these leads (CSV, opens in Excel)", export.to_csv(index=False).encode(),
                        file_name=f"dirt-report-leads-{date.today()}.csv", mime="text/csv")
-    row = selected_row(event)
-    if row is not None:
-        st.divider()
-        company_detail(data, view.iloc[row]["company_key"])
+    open_company(view, event, "leads")
     disclaimer()
 
 
@@ -293,7 +343,7 @@ def _project_contacts(data) -> pd.DataFrame:
 def page_projects():
     data = ui.require_data()
     counties = ui.county_filter()
-    st.title("Projects")
+    st.title("Projects map")
     layer = st.segmented_control("Show", ["TxDOT projects", "New permitted sites", "Houston site permits"],
                                  default="TxDOT projects", label_visibility="collapsed")
     if layer == "New permitted sites":
@@ -370,9 +420,7 @@ def page_projects():
             people = people.rename(columns={"vendor_name": "name", "record": "role"}).reset_index(drop=True)
             st.markdown(f"**Companies on this project** {ui.label('fact')} — select one for its profile")
             ev2 = table(people, ["name", "role", "sales_score", "rental_score"], select=True, key="proj_people")
-            r2 = selected_row(ev2)
-            if r2 is not None:
-                company_detail(data, people.iloc[r2]["company_key"])
+            open_company(people, ev2, "proj_people")
     disclaimer()
 
 
@@ -408,9 +456,7 @@ def _permitted_sites(data, counties):
                          height=380, column_config={**{c: COL[c] for c in ["date", "sales_score"]},
                                                     "name": st.column_config.TextColumn("Company", width="medium"), **cfg},
                          on_select="rerun", selection_mode="single-row", key="sites")
-    row = selected_row(event)
-    if row is not None:
-        company_detail(data, sites.iloc[row]["company_key"])
+    open_company(sites, event, "sites")
     disclaimer()
 
 
@@ -497,10 +543,10 @@ def page_data():
 # =============================================================================
 pages = [
     st.Page(page_overview, title="Overview", icon="📊", default=True),
-    st.Page(page_county, title="County view", icon="📍", url_path="county"),
-    st.Page(page_leads, title="Leads", icon="🎯", url_path="leads"),
+    st.Page(page_county, title="Leads by county", icon="📍", url_path="leads-by-county"),
+    st.Page(page_leads, title="Leads search", icon="🎯", url_path="leads-search"),
     st.Page(page_companies, title="Companies", icon="🏢", url_path="companies"),
-    st.Page(page_projects, title="Projects", icon="🛣️", url_path="projects"),
+    st.Page(page_projects, title="Projects map", icon="🛣️", url_path="projects-map"),
     st.Page(page_data, title="Data", icon="📄", url_path="data"),
 ]
 if __name__ == "__main__":  # lets tests import the page functions without running navigation
