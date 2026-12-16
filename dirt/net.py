@@ -20,6 +20,9 @@ class Net:
     def post_json(self, url: str, body: dict) -> dict:
         return self._retry(lambda: self.session.post(url, json=body, headers=HEADERS, timeout=90)).json()
 
+    def get_bytes(self, url: str) -> bytes:
+        return self._retry(lambda: self.session.get(url, headers=HEADERS, timeout=120)).content
+
     def get_text(self, url: str) -> str:
         return self._retry(lambda: self.session.get(url, headers=HEADERS, timeout=90)).text
 

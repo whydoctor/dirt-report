@@ -5,6 +5,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 import plotly.express as px
+import pydeck as pdk
 import streamlit as st
 
 from dirt import settings, ui
@@ -13,6 +14,7 @@ st.set_page_config(page_title="Dirt Report", page_icon="🚜", layout="wide")
 st.markdown(ui.CSS, unsafe_allow_html=True)
 
 ORANGE, LIGHT, GRAY = "#F97316", "#FDBA74", "#6B7280"
+FIT_COLORS = {"High": [249, 115, 22, 230], "Medium": [253, 186, 116, 220], "Low": [107, 114, 128, 200], "None": [107, 114, 128, 200]}
 px.defaults.template = "plotly_dark"
 
 # Column settings shared by every table. Widths are set so tables fit the screen
@@ -104,7 +106,7 @@ def page_overview():
     upcoming = proj[proj["actual_let_date"].isna() & (proj["estimated_let_date"].fillna("") >= today.isoformat())] if not proj.empty else proj
     c = st.columns(4)
     c[0].metric("Companies identified", f"{len(comp):,}")
-    c[1].metric("With documented activity", f"{(comp['lead_type'] == 'Activity').sum():,}")
+    c[1].metric("With project activity", f"{(comp['lead_type'] == 'Project activity').sum():,}")
     c[2].metric("New businesses (12 mo)", f"{(comp['lead_type'] == 'New business').sum():,}")
     c[3].metric("Upcoming TxDOT projects", f"{len(upcoming):,}")
 
@@ -116,7 +118,7 @@ def page_overview():
     picked = st.pills("Show", groups, selection_mode="multi",
                       default=["New permits", "New subdivisions", "Contract wins & bids"], label_visibility="collapsed")
     f2, f3, _ = st.columns([2, 2, 4])
-    order = f2.selectbox("Sort", ["Highest sales score", "Highest rental score", "Newest first"],
+    order = f2.selectbox("Sort", ["Newest first", "Highest sales score", "Highest rental score"],
                          label_visibility="collapsed")
     days = f3.selectbox("Window", [30, 60, 90, 180], index=2, format_func=lambda d: f"Last {d} days",
                         label_visibility="collapsed")
@@ -232,13 +234,16 @@ def page_leads():
     st.markdown(f"{ui.label('inference')} Scores and loader fit are calculated from public records to help "
                 "you prioritize. Select a lead to see exactly why it scored the way it did.")
 
-    f1, f2, f3, f4 = st.columns([2, 3, 2, 1])
+    st.markdown("**Which companies to include**")
+    types = st.pills("Which companies to include", list(ui.LEAD_TYPES), selection_mode="multi",
+                     default=["Project activity", "New business"], label_visibility="collapsed")
+    st.caption("  \n".join(f"**{k}** — {v}" for k, v in ui.LEAD_TYPES.items()))
+    f1, f3, f4 = st.columns([2, 3, 1])
     sort = f1.radio("Rank by", ["Sales score", "Rental score"], horizontal=True)
-    types = f2.multiselect("Lead type", ["Activity", "New business", "Registered"], default=["Activity", "New business"],
-                           help="Activity = documented bids, contracts, permits or plats. New business = registered in the last "
-                                "12 months. Registered = existing business in a loader-heavy trade, no other records yet.")
-    rel = f3.multiselect("Loader fit", ["High", "Medium", "Low", "None"], default=["High", "Medium"])
+    rel = f3.multiselect("Loader fit", ["High", "Medium", "Low", "None"], default=["High", "Medium"],
+                         help="How closely the company's documented work or trade matches compact-loader work.")
     min_score = f4.number_input("Min score", 0, 100, 20, step=5)
+    types = types or list(ui.LEAD_TYPES)
     search = st.text_input("Search company name", placeholder="e.g. excavation, landscaping…")
 
     sort_col = "sales_score" if sort == "Sales score" else "rental_score"
@@ -377,17 +382,15 @@ def page_projects():
     view = view.sort_values("when", ascending=False).reset_index(drop=True)
 
     mapped = view.dropna(subset=["latitude", "longitude"])
-    st.markdown(f"**{len(view):,} projects** · {len(mapped):,} with TxDOT map coordinates")
+    st.markdown(f"**{len(view):,} projects** · {len(mapped):,} with TxDOT map coordinates · "
+                "click a point on the map or a row in the table for project details")
     if not mapped.empty:
-        fig = px.scatter_map(mapped, lat="latitude", lon="longitude", color="loader_fit",
-                             color_discrete_map={"High": ORANGE, "Medium": LIGHT, "Low": GRAY, "None": GRAY},
-                             hover_name="project_name",
-                             hover_data={"contact": True, "county": True, "type_of_work": True, "when": True,
-                                         "latitude": False, "longitude": False, "loader_fit": False},
-                             labels={"contact": "Contact", "when": "Letting", "type_of_work": "Work"},
-                             zoom=7, height=420, map_style="carto-darkmatter")
-        fig.update_layout(margin=dict(l=0, r=0, t=0, b=0), legend_title_text="Loader fit")
-        st.plotly_chart(style(fig), width="stretch")
+        pts = mapped.assign(color=mapped["loader_fit"].map(FIT_COLORS))[
+            ["longitude", "latitude", "ccsj", "project_name", "contact", "county", "when", "loader_fit", "color"]]
+        st.caption("● orange = High loader fit · ● light orange = Medium · hover for details, click for the full project")
+        map_event = map_chart(pts, "projects",
+                              "<b>{project_name}</b><br/>{contact}<br/>{county} County · letting {when}", "proj_map")
+        open_from_map(map_event, "projects", "ccsj", "proj_map", project_dialog)
 
     show = view.rename(columns={"project_name": "project"})
     cfg = {"project": st.column_config.TextColumn("Project", width="medium"),
@@ -397,31 +400,109 @@ def page_projects():
     event = st.dataframe(show[["project", "contact", "county", "when", "loader_fit"]], hide_index=True, width="stretch",
                          height=380, column_config=cfg, on_select="rerun", selection_mode="single-row", key="projects")
     row = selected_row(event)
-    if row is not None:
-        p = view.iloc[row]
-        st.subheader(p["project_name"])
-        st.markdown(f"{p.get('type_of_work') or ''} · {p['county']} County · est. cost {ui.money(p.get('estimated_cost'))} · "
-                    f"[TxDOT record]({p['source_url']})")
-        if isinstance(p.get("reasons"), str) and p["reasons"]:
-            st.markdown(f"**Why a loader may fit** {ui.label('inference')}: {p['reasons']}")
-        bids = data["txdot_bids"]
-        b = bids[bids["ccsj"] == p["ccsj"]].sort_values("rank") if not bids.empty else bids
-        ph = data.get("txdot_planholders", pd.DataFrame())
-        h = ph[ph["ccsj"] == p["ccsj"]] if not ph.empty else ph
-        people = pd.concat([
-            b.assign(record=b["rank"].map(lambda r: "Low bidder" if r == 1 else f"Bidder (rank {int(r)})" if pd.notna(r) else "Bidder"))[["company_key", "vendor_name", "record"]] if not b.empty else pd.DataFrame(),
-            h.assign(record="Holds plans (bidding now)")[["company_key", "vendor_name", "record"]] if not h.empty else pd.DataFrame(),
-        ], ignore_index=True)
-        if people.empty:
-            st.caption("No companies are named for this project yet. Bidders appear once TxDOT advertises it.")
-        else:
-            people = people.drop_duplicates("company_key").join(
-                data["companies"].set_index("company_key")[["sales_score", "rental_score"]], on="company_key")
-            people = people.rename(columns={"vendor_name": "name", "record": "role"}).reset_index(drop=True)
-            st.markdown(f"**Companies on this project** {ui.label('fact')} — select one for its profile")
-            ev2 = table(people, ["name", "role", "sales_score", "rental_score"], select=True, key="proj_people")
-            open_company(people, ev2, "proj_people")
+    memo = st.session_state.setdefault("_opened", {})
+    if row is None:
+        memo.pop("projects", None)
+    elif memo.get("projects") != row:
+        memo["projects"] = row
+        project_dialog(view.iloc[row]["ccsj"])
     disclaimer()
+
+
+def map_chart(points: pd.DataFrame, layer_id: str, tooltip_html: str, key: str):
+    """Dark clickable map of points (pydeck). Returns the selection event."""
+    points = points.copy()
+    for c in points.columns:  # tooltips need text, not blanks
+        if c not in ("longitude", "latitude", "color"):
+            points[c] = points[c].fillna("—").astype(str)
+    layer = pdk.Layer("ScatterplotLayer", data=points, id=layer_id, get_position=["longitude", "latitude"],
+                      get_fill_color="color", get_line_color=[17, 19, 21, 255], line_width_min_pixels=1, stroked=True,
+                      get_radius=900, radius_min_pixels=5, radius_max_pixels=14, pickable=True, auto_highlight=True)
+    view = pdk.ViewState(latitude=float(points["latitude"].median()), longitude=float(points["longitude"].median()), zoom=7)
+    deck = pdk.Deck(layers=[layer], initial_view_state=view, map_provider="carto", map_style="dark",
+                    tooltip={"html": tooltip_html, "style": {"backgroundColor": "#1C1F23", "color": "#E5E7EB"}})
+    return st.pydeck_chart(deck, height=440, on_select="rerun", selection_mode="single-object", key=key)
+
+
+def open_from_map(event, layer_id: str, field: str, key: str, dialog):
+    """Open a pop-up for the map point the user clicked (once per new click)."""
+    objs = []
+    try:
+        objs = (event.selection or {}).get("objects", {}).get(layer_id, []) if event is not None else []
+    except AttributeError:
+        objs = []
+    memo = st.session_state.setdefault("_opened", {})
+    if not objs:
+        memo.pop(key, None)
+        return
+    value = objs[0].get(field)
+    if value and memo.get(key) != value:
+        memo[key] = value
+        dialog(value)
+
+
+@st.dialog("Project details", width="large")
+def project_dialog(ccsj: str):
+    data = ui.load()
+    proj = data["txdot_projects"]
+    rows = proj[proj["ccsj"] == ccsj] if not proj.empty else proj
+    let = data["txdot_let_projects"]
+    let_rows = let[let["ccsj"] == ccsj] if not let.empty else let
+    rel = data["project_relevance"]
+    rel_row = rel[rel["ccsj"] == ccsj].head(1)
+    p = rows.iloc[0] if not rows.empty else (let_rows.iloc[0] if not let_rows.empty else None)
+    if p is None:
+        st.info("Project not found.")
+        return
+    name = p.get("project_name") or ccsj
+    st.header(name)
+    desc = p.get("description") if isinstance(p.get("description"), str) else ""
+    if desc:
+        st.markdown(desc)
+    m = st.columns(4)
+    m[0].metric("County", p.get("county") or "—")
+    when = p.get("actual_let_date") if isinstance(p.get("actual_let_date"), str) else p.get("estimated_let_date")
+    m[1].metric("Let date" if isinstance(p.get("actual_let_date"), str) else "Est. letting", str(when or "—")[:10])
+    m[2].metric("Est. cost", ui.money(p.get("estimated_cost") if "estimated_cost" in p else p.get("engineer_estimate")))
+    wd = p.get("working_days")
+    m[3].metric("Working days", f"{int(wd):,}" if pd.notna(wd) and wd else "—")
+    facts = [x for x in [p.get("type_of_work"), p.get("highway"), p.get("city"), p.get("status")] if isinstance(x, str) and x]
+    if facts:
+        st.caption(" · ".join(facts))
+    if not rel_row.empty and isinstance(rel_row.iloc[0]["reasons"], str) and rel_row.iloc[0]["reasons"]:
+        st.markdown(f"**Why a compact loader may fit** {ui.label('inference')}")
+        for r in rel_row.iloc[0]["reasons"].split("; "):
+            st.markdown(f"- {r}")
+    url = p.get("source_url") if isinstance(p.get("source_url"), str) else None
+    if url:
+        st.markdown(f"[Open the TxDOT record]({url})")
+
+    bids = data["txdot_bids"]
+    b = bids[bids["ccsj"] == ccsj].sort_values("rank") if not bids.empty else bids
+    ph = data.get("txdot_planholders", pd.DataFrame())
+    h = ph[ph["ccsj"] == ccsj] if not ph.empty else ph
+    people = pd.concat([
+        b.assign(role=b["rank"].map(lambda r: "Low bidder" if r == 1 else f"Bidder (rank {int(r)})" if pd.notna(r) else "Bidder"))[["company_key", "vendor_name", "role", "bid_amount"]] if not b.empty else pd.DataFrame(),
+        h.assign(role="Holds plans (bidding now)", bid_amount=None)[["company_key", "vendor_name", "role", "bid_amount"]] if not h.empty else pd.DataFrame(),
+    ], ignore_index=True)
+    st.markdown(f"**Companies on this project** {ui.label('fact')}")
+    if people.empty:
+        st.caption("No companies are named yet. Bidders appear once TxDOT advertises the project for bids.")
+        return
+    people = people.drop_duplicates("company_key").join(
+        data["companies"].set_index("company_key")[["sales_score", "rental_score"]], on="company_key")
+    people = people.rename(columns={"vendor_name": "name", "bid_amount": "amount"}).reset_index(drop=True)
+    st.caption("Select a company to see its profile here.")
+    ev2 = st.dataframe(people[["name", "role", "amount", "sales_score"]], hide_index=True, width="stretch",
+                       column_config={"name": st.column_config.TextColumn("Company", width="medium"),
+                                      "role": st.column_config.TextColumn("Record", width="medium"),
+                                      "amount": st.column_config.NumberColumn("Bid", format="$%,.0f", width="small"),
+                                      "sales_score": COL["sales_score"]},
+                       on_select="rerun", selection_mode="single-row", key=f"dlg_people_{ccsj}")
+    r2 = selected_row(ev2)
+    if r2 is not None:
+        st.divider()
+        company_detail(data, people.iloc[r2]["company_key"])
 
 
 def _permitted_sites(data, counties):
@@ -444,12 +525,13 @@ def _permitted_sites(data, counties):
     sites = sites.sort_values("date", ascending=False).reset_index(drop=True)
     mapped = sites.dropna(subset=["latitude", "longitude"])
     if not mapped.empty:
-        fig = px.scatter_map(mapped, lat="latitude", lon="longitude", color="kind",
-                             color_discrete_sequence=[ORANGE, LIGHT], hover_name="name",
-                             hover_data={"site_name": True, "date": True, "latitude": False, "longitude": False, "kind": False},
-                             zoom=7, height=420, map_style="carto-darkmatter")
-        fig.update_layout(margin=dict(l=0, r=0, t=0, b=0), legend_title_text="")
-        st.plotly_chart(style(fig), width="stretch")
+        pts = mapped.assign(color=mapped["kind"].map({"New wastewater plant": FIT_COLORS["High"],
+                                                      "New industrial facility": FIT_COLORS["Medium"]}))[
+            ["longitude", "latitude", "company_key", "name", "site_name", "date", "kind", "color"]]
+        st.caption("● orange = new wastewater plant · ● light orange = new industrial facility · "
+                   "click a point or a row for the company profile")
+        sev = map_chart(pts, "sites", "<b>{name}</b><br/>{site_name}<br/>{kind} · {date}", "sites_map")
+        open_from_map(sev, "sites", "company_key", "sites_map", company_dialog)
     cfg = {"site_name": st.column_config.TextColumn("Site", width="medium"),
            "kind": st.column_config.TextColumn("Permit", width="medium")}
     event = st.dataframe(sites[["date", "name", "site_name", "kind", "sales_score"]], hide_index=True, width="stretch",

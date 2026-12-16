@@ -55,7 +55,15 @@ class FakeNet:
         return FAKE_USASPENDING if county == settings.COUNTY_FIPS["Waller"] else {"results": [], "page_metadata": {"hasNext": False}}
 
     def get_text(self, url):
+        if "dev-reports" in url:
+            # minimal stand-in for the Planning Department page: two monthly links
+            return ('<a href="/sites/default/files/planning/2026/Plat-Current-Agenda-Spreadsheet-12-17-2026.xlsx">Dec 17</a>'
+                    '<a href="/sites/default/files/planning/2026/Plat-Current-Agenda-Spreadsheet-12-03-2026.xlsx">Dec 3</a>')
         return (FIX / "houston_permits.html").read_text()
+
+    def get_bytes(self, url):
+        self.downloads = getattr(self, "downloads", []) + [url]
+        return (FIX / "houston_plats.xlsx").read_bytes()
 
 
 def fake_fetch(dataset, params):
@@ -204,14 +212,14 @@ def test_pipeline_builds_companies(built_db):
     assert "earthwork" in big["relevance_reasons"]
     # New landscaping business is a lead even with no project activity
     g = comp.loc["GOLD ROSE LANDSCAPING"]
-    assert g["lead_type"] in ("New business", "Registered")
+    assert g["lead_type"] in ("New business", "Business listing")
     # Concrete plant operator appears once, with both plants
     assert comp.loc["PORTER READY MIX"]["concrete_plants"] == 2
 
 
 def test_every_evidence_row_has_a_source_link(built_db):
     ev = db.read(built_db, "evidence")
-    assert ev["url"].str.match(r"https://(data\.texas\.gov|www\.usaspending\.gov|houstontx\.gov)").all()
+    assert ev["url"].str.match(r"https://(data\.texas\.gov|www\.usaspending\.gov|houstontx\.gov|sablobgtxpptprod\.blob\.core\.usgovcloudapi\.net)").all()
 
 
 def test_history_is_preserved_when_a_record_disappears(tmp_path):
@@ -273,7 +281,7 @@ def re_specialty(name):
 def test_new_sources_create_leads_with_reasons(built_db):
     comp = db.read(built_db, "companies").set_index("company_key")
     q = comp.loc["QUADVEST"]
-    assert q["lead_type"] == "Activity" and q["recent_permits"] == 1
+    assert q["lead_type"] == "Project activity" and q["recent_permits"] == 1
     assert "wastewater" in q["relevance_reasons"]
     le = comp.loc["LETCO GROUP"]       # Living Earth mulch/compost yard
     assert le["relevance"] == 2
@@ -288,3 +296,28 @@ def test_empty_tables_are_handled(tmp_path):
     con = db.connect(tmp_path / "e.db")
     db.write(con, "site_permits", pd.DataFrame())          # must not crash
     assert db.read(con, "site_permits").empty
+
+
+def test_plats_keep_companies_drop_people_and_phone_numbers():
+    net = FakeNet()
+    df = collectors.collect_houston_plats(net)["tables"]["houston_plats"]
+    assert net.downloads[0].endswith("12-17-2026.xlsx")                 # newest file first
+    assert net.downloads[0].startswith("https://houstontx.gov/sites/")  # relative link resolved
+    devs = set(df["developer"])
+    assert "Bridgeland Development , LP" in devs or "Bridgeland Development, LP" in devs
+    assert "Jane Example" not in devs                                     # personal name dropped
+    assert not any("phone" in c.lower() or "applicant" in c.lower() for c in df.columns)
+    big = df[df["subdivision"] == "Bridgeland Prairieland Village Sec 48"].iloc[0]
+    assert big["lots"] == 94 and big["county"] == "Harris"
+
+
+def test_plat_developer_filter():
+    ok = collectors.plat_developer_ok
+    assert ok("JEG-ZER LLC") and ok("Mark-Dana Corporation") and ok("BHA") and ok("New Era Development & Land Services")
+    assert not ok("Jane Example") and not ok(None)
+
+
+def test_plat_creates_high_relevance_lead(built_db):
+    comp = db.read(built_db, "companies").set_index("company_key")
+    key = [k for k in comp.index if k.startswith("BRIDGELAND DEVELOPMENT")][0]
+    assert comp.loc[key, "relevance"] == 3 and comp.loc[key, "lead_type"] == "Project activity"

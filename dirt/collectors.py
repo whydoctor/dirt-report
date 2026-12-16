@@ -547,6 +547,89 @@ def collect_houston_permits(get_text) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# City of Houston subdivision plat reports (one Excel file per Planning Commission date)
+# ---------------------------------------------------------------------------
+PLAT_LINK = re.compile(r'href="([^"]*Plat-Current-Agenda-Spreadsheet-(\d{2})-(\d{2})-(\d{4})\.xlsx)"', re.I)
+BUSINESS_WORDS = re.compile(
+    r"\b(LLC|L\.?L\.?C|LP|L\.?P|LTD|INC|CORP|CORPORATION|CO|COMPANY|PLLC|PARTNERS|PARTNERSHIP|GROUP|HOLDINGS?|"
+    r"HOMES?|BUILDERS?|BUILDING|CONSTRUCTION|DEVELOPMENT|DEVELOPERS?|DEV|LAND|PROPERT(Y|IES)|REALTY|INVESTMENTS?|"
+    r"CAPITAL|VENTURES?|ENTERPRISES?|COMMUNIT(Y|IES)|RESOURCES|SERVICES|TRUST|FUND|MUD|DISTRICT|AUTHORITY|ISD|"
+    r"CITY|COUNTY|CHURCH|MINISTRIES|ASSOCIATION|FOUNDATION|ESTATES|RANCH|FARMS?)\b", re.I)
+
+
+def plat_developer_ok(name) -> bool:
+    """Keep business names; drop what looks like a private person's name.
+
+    Kept: names with a business word (LLC, LP, Homes, Development…) or a single word
+    (a brand such as 'BHA'). Dropped: two or more words with no business word
+    (e.g. 'Jane Smith'), because it is most likely a person.
+    """
+    if not isinstance(name, str) or not name.strip():
+        return False
+    if BUSINESS_WORDS.search(name):
+        return True
+    return len(name.split()) == 1
+
+
+def parse_plat_sheet(content: bytes, source_url: str) -> list[dict]:
+    import io
+    df = pd.read_excel(io.BytesIO(content), engine="calamine")
+    needed = {"Subdivision Name", "App No.", "County", "Developer Company Name"}
+    if not needed.issubset(df.columns):
+        raise RuntimeError(f"Plat spreadsheet columns changed; found {list(df.columns)[:12]}")
+    rows = []
+    for _, r in df.iterrows():
+        county_raw = str(r.get("County") or "")
+        county = next((c for c in settings.COUNTIES if county_raw.lower().startswith(c.lower())), None)
+        dev = r.get("Developer Company Name")
+        if not county or not plat_developer_ok(dev):
+            continue
+        dev = " ".join(str(dev).split()).split(", a Texas")[0].strip(" ,")
+        lots = _num(r.get("Number of Lots Created")) or 0
+        acres = _num(r.get("Total Acreage")) or 0
+        app_type = str(r.get("Application Type") or "")
+        org = r.get("Organization")
+        rows.append({
+            "app_no": str(r.get("App No.")),
+            "subdivision": names.display(r.get("Subdivision Name")),
+            "developer": names.display(dev),
+            "company_key": names.normalize(dev),
+            "prepared_by": names.display(org) if isinstance(org, str) and plat_developer_ok(org) else None,
+            "county": county,
+            "zip": str(r.get("Zipcode") or "")[:5],
+            "app_type": app_type,
+            "land_use": names.display(r.get("Land Use")),
+            "acres": acres, "lots": int(lots),
+            "pc_date": _date(r.get("PC Date (Cycle)")),
+            "submitted": _date(r.get("Date Submitted")),
+            "plat_pdf": r.get("Download Subdivision Plat PDF File") if isinstance(r.get("Download Subdivision Plat PDF File"), str) else None,
+            "source_url": source_url,
+            # Applicant person names and phone numbers are deliberately not stored.
+        })
+    return rows
+
+
+def collect_houston_plats(net, max_files: int = 6) -> dict:
+    from urllib.parse import urljoin
+    page = settings.SOURCES["houston_plats"]["page"]
+    html = net.get_text(page)
+    links = {}
+    for m in PLAT_LINK.finditer(html):
+        href, mm, dd, yyyy = m.groups()
+        links[f"{yyyy}-{mm}-{dd}"] = urljoin(page, href)
+    if not links:
+        raise RuntimeError("No plat spreadsheet links found on the Planning Department page (format may have changed).")
+    rows, used = [], []
+    for when in sorted(links, reverse=True)[:max_files]:
+        rows.extend(parse_plat_sheet(net.get_bytes(links[when]), links[when]))
+        used.append(links[when])
+    df = pd.DataFrame(rows)
+    if not df.empty:
+        df = df.drop_duplicates(subset=["app_no", "company_key"])
+    return {"tables": {"houston_plats": df}, "raw": {"houston_plats_files": used}}
+
+
+# ---------------------------------------------------------------------------
 # Registry: every collector takes a Net (or test fake) with .socrata/.post_json/.get_text
 # ---------------------------------------------------------------------------
 COLLECTORS = {
@@ -559,4 +642,5 @@ COLLECTORS = {
     "tceq_wastewater": lambda net: collect_tceq_wastewater(net.socrata),
     "usaspending": lambda net: collect_usaspending(net.post_json),
     "houston_permits": lambda net: collect_houston_permits(net.get_text),
+    "houston_plats": lambda net: collect_houston_plats(net),
 }

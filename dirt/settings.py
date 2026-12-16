@@ -104,6 +104,14 @@ SOURCES = {
         "page": "https://www.usaspending.gov/search",
         "what": "Federal construction and landscaping contracts performed in these counties in the last 2 years.",
     },
+    "houston_plats": {
+        "name": "City of Houston Subdivision Plats",
+        "agency": "City of Houston Planning & Development",
+        "dataset": None,
+        "page": "https://houstontx.gov/planning/developregs/dev-reports",
+        "what": "Subdivision plats going to the Planning Commission (Houston and its 5-mile ETJ, which reaches into "
+                "Fort Bend, Montgomery and other counties), with developer, lot count and acreage.",
+    },
     "houston_permits": {
         "name": "City of Houston Weekly Permits",
         "agency": "City of Houston",

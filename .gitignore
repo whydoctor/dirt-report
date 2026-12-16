@@ -1,3 +1,4 @@
+# working files rebuilt every run (the saved data is data/tables/*.csv)
 data/dirt_report.db
 data/raw/
 __pycache__/

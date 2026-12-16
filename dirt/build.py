@@ -73,6 +73,7 @@ def build(con, today: date | None = None) -> dict:
     industrial = db.read(con, "tceq_industrial")
     wastewater = db.read(con, "tceq_wastewater")
     federal = db.read(con, "federal_awards")
+    plats = db.read(con, "houston_plats")
     site_permits(con, db.read(con, "houston_permits"), businesses)
 
     prel = project_relevance(let_projects, items, upcoming)
@@ -180,6 +181,20 @@ def build(con, today: date | None = None) -> dict:
                 "amount": r.get("amount"), "relevance": lvl or 0, "relevance_reasons": why or "",
                 "ccsj": None, "working_days": None, "won": True, "url": r.get("source_url"),
             })
+    if not plats.empty:
+        for _, r in plats.iterrows():
+            lvl, why = plat_relevance(r)
+            by = f" (prepared by {r['prepared_by']})" if isinstance(r.get("prepared_by"), str) and r["prepared_by"] else ""
+            ev.append({
+                "company_key": canon(r["company_key"]), "name": r["developer"],
+                "source": "houston_plats", "role": "New subdivision plat",
+                "date": r.get("submitted") or r.get("pc_date"), "county": r["county"],
+                "detail": f"{r['subdivision']} — {int(r.get('lots') or 0)} lots, {float(r.get('acres') or 0):,.1f} ac, "
+                          f"{r.get('land_use') or ''}{by}",
+                "amount": None, "relevance": lvl, "relevance_reasons": why,
+                "ccsj": None, "working_days": None, "won": False,
+                "url": r.get("plat_pdf") if isinstance(r.get("plat_pdf"), str) and r["plat_pdf"] else r.get("source_url"),
+            })
     evidence = pd.DataFrame(ev)
     if evidence.empty:
         for t in ("evidence", "companies", "company_counties"):
@@ -193,7 +208,7 @@ def build(con, today: date | None = None) -> dict:
         "txdot_bids": "TxDOT project location", "txdot_planholders": "TxDOT project location",
         "comptroller": "business location", "tceq_concrete": "plant location",
         "tceq_industrial": "facility location", "tceq_wastewater": "plant location",
-        "usaspending": "federal contract location"})
+        "usaspending": "federal contract location", "houston_plats": "subdivision location"})
     cc = evidence.assign(basis=basis)[["company_key", "county", "basis"]].drop_duplicates()
     db.write(con, "company_counties", cc)
 
@@ -215,7 +230,7 @@ def _company_row(key, g, biz_by_key, today, cutoff_24m) -> dict:
     biz = biz_by_key.get_group(key) if biz_by_key is not None and key in biz_by_key.groups else pd.DataFrame()
     plant = g[g["source"] == "tceq_concrete"]
     fed = g[(g["source"] == "usaspending") & (g["date"].fillna("") >= cutoff_24m)]
-    permits = g[g["source"].isin(["tceq_industrial", "tceq_wastewater"])]
+    permits = g[g["source"].isin(["tceq_industrial", "tceq_wastewater", "houston_plats"])]
     recent_permits = permits[permits["date"].map(lambda d: (_days_ago(d, today) or 9999) <= 365).astype(bool)]
 
     name = g["name"].mode().iloc[0]
@@ -254,13 +269,13 @@ def _company_row(key, g, biz_by_key, today, cutoff_24m) -> dict:
 
     entity = biz[biz["is_entity"].astype(str).isin(["1", "True", "true"])] if not biz.empty and "is_entity" in biz else pd.DataFrame()
     documented = bool(g["source"].isin(["txdot_bids", "txdot_planholders", "tceq_concrete", "tceq_industrial",
-                                         "tceq_wastewater", "usaspending"]).any())
+                                         "tceq_wastewater", "usaspending", "houston_plats"]).any())
     if documented:
-        lead_type = "Activity"
+        lead_type = "Project activity"
     elif permit_age is not None and permit_age <= settings.NEW_BUSINESS_DAYS:
         lead_type = "New business"
     else:
-        lead_type = "Registered"
+        lead_type = "Business listing"
 
     return {
         "company_key": key,
@@ -328,7 +343,7 @@ def score_sales(f: dict, today: date) -> tuple[int, list[str]]:
     if f["plant"]:
         pts += w["concrete_plant"]; why.append(f"+{w['concrete_plant']} operates a concrete plant")
     if f.get("recent_permits"):
-        pts += w["recent_permit"]; why.append(f"+{w['recent_permit']} granted a new facility/wastewater permit in the last 12 months")
+        pts += w["recent_permit"]; why.append(f"+{w['recent_permit']} new permit or subdivision plat in the last 12 months")
     return int(round(min(pts, 100))), why
 
 
@@ -397,3 +412,12 @@ def site_permits(con, permits: pd.DataFrame, businesses: pd.DataFrame) -> None:
     out.loc[out["relevance"] == 0, "relevance"] = 2
     out.loc[out["reasons"] == "", "reasons"] = "new construction (site work likely)"
     db.write(con, "site_permits", out)
+
+
+def plat_relevance(r) -> tuple[int, str]:
+    lots, acres = int(r.get("lots") or 0), float(r.get("acres") or 0)
+    if lots >= 20 or acres >= 5:
+        return 3, f"new subdivision ({lots} lots, {acres:,.1f} acres): clearing, grading, utilities and paving ahead"
+    if "(GP)" in str(r.get("app_type")) or lots >= 2:
+        return 2, f"new subdivision or replat ({lots} lots, {acres:,.1f} acres): site work likely"
+    return 1, f"small plat ({acres:,.1f} acres): limited site work"

@@ -8,7 +8,16 @@ from . import db, settings
 
 TABLES = ["companies", "evidence", "company_counties", "txdot_projects", "txdot_let_projects",
           "project_relevance", "txdot_bids", "txdot_planholders", "businesses", "concrete_plants",
-          "tceq_industrial", "tceq_wastewater", "federal_awards", "site_permits", "source_runs"]
+          "tceq_industrial", "tceq_wastewater", "federal_awards", "site_permits", "houston_plats", "source_runs"]
+
+LEAD_TYPES = {
+    "Project activity": "Has public records of real work: bid on or won a contract, holds plans for an open "
+                        "bid, or was granted a permit or subdivision plat.",
+    "New business": "Registered with the state in the last 12 months in a loader-heavy trade, with no project "
+                    "records yet. New companies often need their first machines.",
+    "Business listing": "An existing business registered in a loader-heavy trade (landscaping, site prep, "
+                        "utilities, concrete…) with no project records yet. Useful for prospecting by trade.",
+}
 
 # Groups used by the "Recent public records" feed
 RECORD_GROUPS = {
@@ -19,6 +28,7 @@ RECORD_GROUPS = {
     "tceq_wastewater": "New permits",
     "tceq_concrete": "New permits",
     "comptroller": "New businesses",
+    "houston_plats": "New subdivisions",
 }
 
 SOURCE_LABELS = {k: v["name"] for k, v in settings.SOURCES.items()}
@@ -52,19 +62,12 @@ def require_data() -> dict[str, pd.DataFrame]:
 
 
 def county_filter() -> list[str]:
-    """Sidebar county picker shared by every page (all 25 counties by default)."""
+    """Sidebar county picker shared by every page. Leaving it empty means all 25 counties."""
     all_counties = list(settings.COUNTIES)
     with st.sidebar:
-        st.markdown("**Counties**")
-        mode = st.radio("Counties", ["All counties", "Choose counties"], key="county_mode",
-                        label_visibility="collapsed")
-        if mode == "All counties":
-            return all_counties
-        picked = st.multiselect("Pick one or more", all_counties, key="counties",
-                                placeholder="Select counties…")
-        if not picked:
-            st.caption("No county picked — showing all.")
-        return picked or all_counties
+        picked = st.multiselect("Choose counties", all_counties, key="counties", placeholder="Showing all counties",
+                                help="Pick one or more counties to narrow every page. Leave empty to show all 25.")
+    return picked or all_counties
 
 
 def companies_in(data, counties) -> pd.DataFrame:

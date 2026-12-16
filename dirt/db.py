@@ -21,7 +21,7 @@ DB_PATH = Path(os.environ["DIRT_DB"]) if os.environ.get("DIRT_DB") else ROOT / "
 # because Git stores only the lines that change each day.
 TABLE_DIR = Path(os.environ["DIRT_TABLES"]) if os.environ.get("DIRT_TABLES") else ROOT / "data" / "tables"
 
-STRING_COLS = ["permit_number", "award_id", "project_no", "naics", "ccsj", "company_key", "business_id", "project_id", "permit_no", "item", "zip",
+STRING_COLS = ["app_no", "permit_number", "award_id", "project_no", "naics", "ccsj", "company_key", "business_id", "project_id", "permit_no", "item", "zip",
                "legal_key", "source", "county", "run_at", "first_seen", "last_seen"]
 EXPORT_ORDER = {
     "companies": ["company_key"],
@@ -44,6 +44,7 @@ KEYS = {
     "tceq_wastewater": ["permit_number", "company_key"],
     "federal_awards": ["award_id", "company_key"],
     "houston_permits": ["project_no"],
+    "houston_plats": ["app_no", "company_key"],
 }
 
 
