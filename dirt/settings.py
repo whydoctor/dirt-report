@@ -39,6 +39,8 @@ COUNTIES = {
     "Wharton": "241",
 }
 COMPTROLLER_CODE_TO_COUNTY = {code: name for name, code in COUNTIES.items()}
+# Federal FIPS county codes (used by USAspending): FIPS = Comptroller code * 2 - 1
+COUNTY_FIPS = {name: f"{int(code) * 2 - 1:03d}" for name, code in COUNTIES.items()}
 
 # ---------------------------------------------------------------------------
 # Data sources (all on data.texas.gov, the official Texas open data portal)
@@ -81,7 +83,44 @@ SOURCES = {
         "page": "https://data.texas.gov/d/6pm5-am5m",
         "what": "Concrete production facilities (permit TXG11xxxx), which typically run loaders.",
     },
+    "tceq_industrial": {
+        "name": "TCEQ Industrial Stormwater Permits (new facilities)",
+        "agency": "Texas Commission on Environmental Quality",
+        "dataset": "6pm5-am5m",
+        "page": "https://data.texas.gov/d/6pm5-am5m",
+        "what": "Industrial facilities granted stormwater coverage (permit TXR05xxxx) in the last 2 years, e.g. recycling, mulch, materials and construction yards.",
+    },
+    "tceq_wastewater": {
+        "name": "TCEQ Wastewater Permits (new plants)",
+        "agency": "Texas Commission on Environmental Quality",
+        "dataset": "7fq8-wig2",
+        "page": "https://data.texas.gov/d/7fq8-wig2",
+        "what": "New domestic wastewater treatment permits from the last 2 years. A new plant usually signals a new subdivision or development.",
+    },
+    "usaspending": {
+        "name": "Federal Contract Awards (USAspending)",
+        "agency": "U.S. Department of the Treasury",
+        "dataset": None,
+        "page": "https://www.usaspending.gov/search",
+        "what": "Federal construction and landscaping contracts performed in these counties in the last 2 years.",
+    },
+    "houston_permits": {
+        "name": "City of Houston Weekly Permits",
+        "agency": "City of Houston",
+        "dataset": None,
+        "page": "https://houstontx.gov/planning/publications/listsrv/webereport",
+        "what": "Weekly building and demolition permits. Kept only for site work, new construction and demolition. No company names are published.",
+    },
 }
+
+# Company names that point to a specialty trade with little loader use. These companies
+# often bid on projects that include earthwork, but do not do the earthwork themselves,
+# so their loader relevance is capped at Low.
+SPECIALTY_NAME_PATTERN = (
+    r"TRAFFIC|BARRICADE|STRIP(E|ING)|PAVEMENT MARK|\bSIGNS?\b|SIGNAL|LIGHTING|ELECTRIC|"
+    r"\bSTEEL\b|REBAR|GUARDRAIL|TELECOM|FIBER|ENGINEER|CONSULT|SURVEY|TESTING|LABORATOR|"
+    r"PAINT|ATTENUATOR|MESSAGE|SAFETY"
+)
 
 # ---------------------------------------------------------------------------
 # Trades (NAICS industry codes) and how relevant each is to compact loaders
@@ -123,6 +162,7 @@ SALES_WEIGHTS = {
     "multi_county": 5,     # active in several counties (scaled, max at 4)
     "new_business": 15,    # new businesses often need their first machines
     "concrete_plant": 10,  # concrete plants run loaders year-round
+    "recent_permit": 10,   # granted a facility/wastewater permit in the last 12 months
 }
 
 RENTAL_WEIGHTS = {
@@ -132,4 +172,5 @@ RENTAL_WEIGHTS = {
     "relevance": 25,
     "very_new_business": 20, # permit issued within 180 days: may rent before buying
     "bidding_now": 10,       # currently holds plans for an open letting
+    "recent_permit": 15,     # new site starting: equipment needed for a set period
 }

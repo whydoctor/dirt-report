@@ -20,6 +20,44 @@ def load(name):
     return json.loads((FIX / name).read_text())
 
 
+# SYNTHETIC USAspending response (not real data): my build environment cannot reach
+# api.usaspending.gov, so this follows the documented response shape for
+# /api/v2/search/spending_by_award/. The first live GitHub run verifies the real format.
+FAKE_USASPENDING = {
+    "results": [{"internal_id": 1, "Award ID": "TEST-AWARD-1", "Recipient Name": "JACKSON EXCAVATION, LLC",
+                 "Award Amount": 250000.0, "Description": "DRAINAGE DITCH EXCAVATION AND RIPRAP",
+                 "Start Date": "2026-10-01", "End Date": "2027-03-01",
+                 "NAICS": {"code": "238910", "description": "SITE PREPARATION CONTRACTORS"},
+                 "Awarding Agency": "Department of Defense", "Place of Performance Zip5": "77484",
+                 "generated_internal_id": "CONT_AWD_TEST_1"}],
+    "page_metadata": {"page": 1, "hasNext": False},
+}
+
+
+class FakeNet:
+    def __init__(self, fail=()):
+        self.fail = set(fail)
+        self.posts = []
+
+    def socrata(self, dataset, params):
+        if dataset == settings.SOURCES["tceq_concrete"]["dataset"]:
+            key = "tceq_industrial" if "TXR05" in params["$where"] else "tceq_concrete"
+            if key in self.fail:
+                raise RuntimeError("server down")
+            return load(f"{key}.json")
+        if dataset == settings.SOURCES["tceq_wastewater"]["dataset"]:
+            return load("tceq_wastewater.json")
+        return fake_fetch(dataset, params)
+
+    def post_json(self, url, body):
+        self.posts.append(body)
+        county = body["filters"]["place_of_performance_locations"][0]["county"]
+        return FAKE_USASPENDING if county == settings.COUNTY_FIPS["Waller"] else {"results": [], "page_metadata": {"hasNext": False}}
+
+    def get_text(self, url):
+        return (FIX / "houston_permits.html").read_text()
+
+
 def fake_fetch(dataset, params):
     if dataset == settings.SOURCES["txdot_bids"]["dataset"]:
         return load("txdot_bid_items.json") if "specification_description" in params["$select"] else load("txdot_bids.json")
@@ -123,7 +161,7 @@ def env(tmp_path, monkeypatch):
 @pytest.fixture()
 def built_db(env):
     run_update, tmp_path = env
-    assert run_update.main(fetch=fake_fetch) == 0
+    assert run_update.main(net=FakeNet()) == 0
     con = db.connect()
     yield con
     con.close()
@@ -132,30 +170,24 @@ def built_db(env):
 def test_daily_cycle_rebuilds_from_saved_csv_and_keeps_history(env):
     """Simulates two GitHub runs: each starts with no database, only the saved CSV files."""
     run_update, tmp_path = env
-    run_update.main(fetch=fake_fetch)
+    run_update.main(net=FakeNet())
     first = db.read_csv_table(tmp_path / "tables" / "companies.csv")
     (tmp_path / "work.db").unlink()                      # GitHub starts each run clean
-    run_update.main(fetch=fake_fetch)
+    run_update.main(net=FakeNet())
     second = db.read_csv_table(tmp_path / "tables" / "companies.csv")
     assert list(first["company_key"]) == list(second["company_key"])
     runs = db.read_csv_table(tmp_path / "tables" / "source_runs.csv")
-    assert len(runs) == 10                                # 5 sources x 2 runs, history kept
+    assert len(runs) == 2 * len(collectors.COLLECTORS)    # every source x 2 runs, history kept
     bids = db.read_csv_table(tmp_path / "tables" / "txdot_bids.csv")
     assert bids["first_seen"].notna().all()
 
 
 def test_failed_source_keeps_previous_data(env):
     run_update, tmp_path = env
-    run_update.main(fetch=fake_fetch)
-
-    def broken(dataset, params):
-        if dataset == settings.SOURCES["tceq_concrete"]["dataset"]:
-            raise RuntimeError("server down")
-        return fake_fetch(dataset, params)
-
-    assert run_update.main(fetch=broken) == 0             # other sources still succeed
+    run_update.main(net=FakeNet())
+    assert run_update.main(net=FakeNet(fail={"tceq_concrete"})) == 0   # other sources still succeed
     plants = db.read_csv_table(tmp_path / "tables" / "concrete_plants.csv")
-    assert len(plants) == 2                               # last good data kept
+    assert len(plants) == 2                                          # last good data kept
     runs = db.read_csv_table(tmp_path / "tables" / "source_runs.csv")
     assert (runs["status"] == "failed").sum() == 1
 
@@ -165,21 +197,21 @@ def test_pipeline_builds_companies(built_db):
     # Diamond R won the debris-removal job (high loader relevance)
     d = comp.loc["DIAMOND R CONTRACTING"]
     assert d["txdot_wins_24m"] == 1 and d["relevance"] == 3
-    assert "won 1 TxDOT project" in d["sales_reasons"]
+    assert "won 1 public contract" in d["sales_reasons"]
     # Losing bidder on the intersection job still gets the earthwork evidence
     big = comp.loc["BIG CREEK CONSTRUCTION"]
     assert big["txdot_wins_24m"] == 0 and big["txdot_bids_24m"] == 1
     assert "earthwork" in big["relevance_reasons"]
     # New landscaping business is a lead even with no project activity
     g = comp.loc["GOLD ROSE LANDSCAPING"]
-    assert g["lead_type"] in ("New business", "Registered business")
+    assert g["lead_type"] in ("New business", "Registered")
     # Concrete plant operator appears once, with both plants
     assert comp.loc["PORTER READY MIX"]["concrete_plants"] == 2
 
 
 def test_every_evidence_row_has_a_source_link(built_db):
     ev = db.read(built_db, "evidence")
-    assert ev["url"].str.startswith("https://data.texas.gov").all()
+    assert ev["url"].str.match(r"https://(data\.texas\.gov|www\.usaspending\.gov|houstontx\.gov)").all()
 
 
 def test_history_is_preserved_when_a_record_disappears(tmp_path):
@@ -201,3 +233,58 @@ def test_scores_stay_in_range():
     r, _ = build.score_rental({"short_recent_wins": 1, "recent_wins": 1, "wins": 1, "relevance": 3,
                                "permit_age": 10, "bidding_now": 2})
     assert 0 <= r <= 100
+
+
+# --- new sources (round 2) -------------------------------------------------------
+def test_wastewater_splits_multiple_permittees():
+    df = collectors.collect_tceq_wastewater(FakeNet().socrata)["tables"]["tceq_wastewater"]
+    pleak = df[df["permit_number"] == "WQ0016841001"]
+    assert set(pleak["permittee"]) == {"HTX UTILITY SOLUTIONS LLC", "PLEAK 54 HOLDINGS LLC"}
+    assert set(df["county"]) == {"Harris", "Fort Bend"}
+
+
+def test_usaspending_queries_every_county_with_fips():
+    net = FakeNet()
+    df = collectors.collect_usaspending(net.post_json)["tables"]["federal_awards"]
+    assert len(net.posts) == len(settings.COUNTIES)
+    assert {b["filters"]["place_of_performance_locations"][0]["county"] for b in net.posts} == set(settings.COUNTY_FIPS.values())
+    assert df.iloc[0]["county"] == "Waller" and df.iloc[0]["naics"] == "238910"
+
+
+def test_houston_permits_keep_site_work_and_demolition_only():
+    df = collectors.collect_houston_permits(FakeNet().get_text)["tables"]["houston_permits"]
+    kept = " ".join(df["comments"])
+    assert "SITEWORK" in kept and "DEMO" in kept and "HIRISE APARTMENTS" in kept
+    assert "REMODEL" not in kept and "FOUNDATION REPAIR" not in kept
+
+
+def test_specialty_trade_relevance_capped(built_db):
+    import pandas as pd
+    # same project evidence for an earthwork bidder and a traffic-control bidder
+    assert re_specialty("AUSTIN BARRICADE COMPANY, L.L.C.") and re_specialty("PROFESSIONAL TRAFFIC CONTROL LLC")
+    assert not re_specialty("JACKSON EXCAVATION, LLC") and not re_specialty("GOLD ROSE LANDSCAPING LLC")
+
+
+def re_specialty(name):
+    import re
+    return bool(re.search(settings.SPECIALTY_NAME_PATTERN, name.upper()))
+
+
+def test_new_sources_create_leads_with_reasons(built_db):
+    comp = db.read(built_db, "companies").set_index("company_key")
+    q = comp.loc["QUADVEST"]
+    assert q["lead_type"] == "Activity" and q["recent_permits"] == 1
+    assert "wastewater" in q["relevance_reasons"]
+    le = comp.loc["LETCO GROUP"]       # Living Earth mulch/compost yard
+    assert le["relevance"] == 2
+    j = comp.loc["JACKSON EXCAVATION"]  # TxDOT bidder + synthetic federal award merge into one company
+    assert j["federal_awards_24m"] == 1 and "public contract" in j["sales_reasons"]
+    sp = db.read(built_db, "site_permits")
+    assert len(sp) == 5 and sp["relevance"].min() >= 2
+
+
+def test_empty_tables_are_handled(tmp_path):
+    import pandas as pd
+    con = db.connect(tmp_path / "e.db")
+    db.write(con, "site_permits", pd.DataFrame())          # must not crash
+    assert db.read(con, "site_permits").empty

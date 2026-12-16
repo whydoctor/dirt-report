@@ -21,7 +21,7 @@ DB_PATH = Path(os.environ["DIRT_DB"]) if os.environ.get("DIRT_DB") else ROOT / "
 # because Git stores only the lines that change each day.
 TABLE_DIR = Path(os.environ["DIRT_TABLES"]) if os.environ.get("DIRT_TABLES") else ROOT / "data" / "tables"
 
-STRING_COLS = ["ccsj", "company_key", "business_id", "project_id", "permit_no", "item", "zip",
+STRING_COLS = ["permit_number", "award_id", "project_no", "naics", "ccsj", "company_key", "business_id", "project_id", "permit_no", "item", "zip",
                "legal_key", "source", "county", "run_at", "first_seen", "last_seen"]
 EXPORT_ORDER = {
     "companies": ["company_key"],
@@ -40,6 +40,10 @@ KEYS = {
     "txdot_planholders": ["ccsj", "company_key"],
     "businesses": ["business_id"],
     "concrete_plants": ["permit_no"],
+    "tceq_industrial": ["permit_no"],
+    "tceq_wastewater": ["permit_number", "company_key"],
+    "federal_awards": ["award_id", "company_key"],
+    "houston_permits": ["project_no"],
 }
 
 
@@ -98,6 +102,9 @@ def log_run(con, run_at: str, source: str, status: str, rows: int, message: str 
 
 
 def write(con, name: str, df: pd.DataFrame) -> None:
+    if df.shape[1] == 0:  # nothing to store: remove any stale copy instead
+        con.execute(f'DROP TABLE IF EXISTS "{name}"')
+        return
     df.to_sql(name, con, if_exists="replace", index=False)
 
 

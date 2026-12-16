@@ -8,6 +8,7 @@ Output tables:
 """
 from __future__ import annotations
 
+import re
 from datetime import date, timedelta
 
 import pandas as pd
@@ -69,6 +70,10 @@ def build(con, today: date | None = None) -> dict:
     planholders = _current(db.read(con, "txdot_planholders"), con, "txdot_planholders")
     businesses = _current(db.read(con, "businesses"), con, "comptroller")
     plants = _current(db.read(con, "concrete_plants"), con, "tceq_concrete")
+    industrial = db.read(con, "tceq_industrial")
+    wastewater = db.read(con, "tceq_wastewater")
+    federal = db.read(con, "federal_awards")
+    site_permits(con, db.read(con, "houston_permits"), businesses)
 
     prel = project_relevance(let_projects, items, upcoming)
     db.write(con, "project_relevance", prel)
@@ -92,8 +97,8 @@ def build(con, today: date | None = None) -> dict:
             p = proj_map.get(b["ccsj"], {})
             r = rel_map.get(b["ccsj"], {"relevance": 0, "reasons": ""})
             rank = b.get("rank")
-            role = "Won TxDOT bid (low bidder)" if b.get("won") else (
-                f"Bid on TxDOT project (rank {int(rank)})" if pd.notna(rank) and rank not in (0, 901) else "Bid on TxDOT project")
+            role = "TxDOT low bidder" if b.get("won") else (
+                f"TxDOT bid (rank {int(rank)})" if pd.notna(rank) and rank not in (0, 901) else "TxDOT bid")
             ev.append({
                 "company_key": canon(b["company_key"]), "name": b["vendor_name"],
                 "source": "txdot_bids", "role": role, "date": b.get("let_date"),
@@ -109,7 +114,7 @@ def build(con, today: date | None = None) -> dict:
             r = rel_map.get(h["ccsj"], {"relevance": 0, "reasons": ""})
             ev.append({
                 "company_key": canon(h["company_key"]), "name": h["vendor_name"],
-                "source": "txdot_planholders", "role": "Holds plans for an open TxDOT letting",
+                "source": "txdot_planholders", "role": "Bidding now (TxDOT)",
                 "date": h.get("bids_due"), "county": h["county"],
                 "detail": f"Project {h['ccsj']} — bids due {h.get('bids_due')}",
                 "amount": None, "relevance": r["relevance"], "relevance_reasons": r["reasons"],
@@ -120,7 +125,7 @@ def build(con, today: date | None = None) -> dict:
             lvl, why = relevance.classify_naics(b.get("naics"))
             ev.append({
                 "company_key": b["company_key"], "name": b["name"],
-                "source": "comptroller", "role": "Registered business (sales tax permit)",
+                "source": "comptroller", "role": "Business registered",
                 "date": b.get("permit_date"), "county": b["county"],
                 "detail": f"{b.get('trade')} — {b.get('city') or ''}, permit issued {b.get('permit_date')}",
                 "amount": None, "relevance": lvl, "relevance_reasons": why or "",
@@ -130,12 +135,50 @@ def build(con, today: date | None = None) -> dict:
         for _, c in plants.iterrows():
             ev.append({
                 "company_key": canon(c["company_key"]), "name": c["operator"],
-                "source": "tceq_concrete", "role": "Operates a concrete production plant",
+                "source": "tceq_concrete", "role": "Concrete plant",
                 "date": c.get("permit_start"), "county": c["county"],
                 "detail": f"{c.get('site_name')} — {c.get('city') or ''}",
                 "amount": None, "relevance": 2,
                 "relevance_reasons": "concrete plant: loaders feed aggregate bins and clean up daily",
                 "ccsj": None, "working_days": None, "won": False, "url": c.get("source_url"),
+            })
+    if not industrial.empty:
+        for _, r in industrial.iterrows():
+            lvl, why = industrial_relevance(f"{r.get('operator')} {r.get('site_name')}")
+            ev.append({
+                "company_key": canon(r["company_key"]), "name": r["operator"],
+                "source": "tceq_industrial", "role": "New industrial permit",
+                "date": r.get("permit_start"), "county": r["county"],
+                "detail": f"{r.get('site_name')} — {r.get('city') or ''}",
+                "amount": None, "relevance": lvl, "relevance_reasons": why,
+                "ccsj": None, "working_days": None, "won": False, "url": r.get("source_url"),
+            })
+    if not wastewater.empty:
+        for _, r in wastewater.iterrows():
+            ev.append({
+                "company_key": canon(r["company_key"]), "name": r["permittee"],
+                "source": "tceq_wastewater", "role": "New wastewater permit",
+                "date": r.get("permit_start"), "county": r["county"],
+                "detail": f"{r.get('site_name')} — {r.get('city') or ''}".strip(" —"),
+                "amount": None, "relevance": 2,
+                "relevance_reasons": "new wastewater plant: usually a new subdivision or development with site work",
+                "ccsj": None, "working_days": None, "won": False, "url": r.get("source_url"),
+            })
+    if not federal.empty:
+        for _, r in federal.iterrows():
+            lvl, why = relevance.classify_naics(r.get("naics"))
+            lvl2, why2 = relevance.classify_many([r.get("description")])
+            if lvl2 > lvl:
+                lvl, why = lvl2, "; ".join(why2)
+            if not lvl and str(r.get("naics") or "").startswith("23"):
+                lvl, why = 1, f"federal construction contract (NAICS {r.get('naics')})"
+            ev.append({
+                "company_key": canon(r["company_key"]), "name": r["recipient"],
+                "source": "usaspending", "role": "Federal contract",
+                "date": r.get("start_date"), "county": r["county"],
+                "detail": f"{r.get('agency') or ''} — {r.get('description') or ''}".strip(" —")[:200],
+                "amount": r.get("amount"), "relevance": lvl or 0, "relevance_reasons": why or "",
+                "ccsj": None, "working_days": None, "won": True, "url": r.get("source_url"),
             })
     evidence = pd.DataFrame(ev)
     if evidence.empty:
@@ -148,7 +191,9 @@ def build(con, today: date | None = None) -> dict:
     # --- counties ---------------------------------------------------------
     basis = evidence["source"].map({
         "txdot_bids": "TxDOT project location", "txdot_planholders": "TxDOT project location",
-        "comptroller": "business location", "tceq_concrete": "plant location"})
+        "comptroller": "business location", "tceq_concrete": "plant location",
+        "tceq_industrial": "facility location", "tceq_wastewater": "plant location",
+        "usaspending": "federal contract location"})
     cc = evidence.assign(basis=basis)[["company_key", "county", "basis"]].drop_duplicates()
     db.write(con, "company_counties", cc)
 
@@ -169,6 +214,9 @@ def _company_row(key, g, biz_by_key, today, cutoff_24m) -> dict:
     plans = g[(g["source"] == "txdot_planholders") & (g["date"].fillna("") >= today.isoformat())]
     biz = biz_by_key.get_group(key) if biz_by_key is not None and key in biz_by_key.groups else pd.DataFrame()
     plant = g[g["source"] == "tceq_concrete"]
+    fed = g[(g["source"] == "usaspending") & (g["date"].fillna("") >= cutoff_24m)]
+    permits = g[g["source"].isin(["tceq_industrial", "tceq_wastewater"])]
+    recent_permits = permits[permits["date"].map(lambda d: (_days_ago(d, today) or 9999) <= 365).astype(bool)]
 
     name = g["name"].mode().iloc[0]
     if not biz.empty:
@@ -176,6 +224,10 @@ def _company_row(key, g, biz_by_key, today, cutoff_24m) -> dict:
     rel_rows = g[g["relevance"] > 0]
     rel = int(rel_rows["relevance"].max()) if not rel_rows.empty else 0
     reasons = []
+    if rel > 1 and re.search(settings.SPECIALTY_NAME_PATTERN, str(name).upper()):
+        rel = 1
+        reasons.append("company name suggests a specialty trade (e.g. traffic control, signs, electrical, steel) "
+                       "that bids on earthwork projects without doing the earthwork, so loader fit is judged low")
     for txt in rel_rows.sort_values("relevance", ascending=False)["relevance_reasons"]:
         for part in str(txt).split("; "):
             if part and part not in reasons:
@@ -190,7 +242,8 @@ def _company_row(key, g, biz_by_key, today, cutoff_24m) -> dict:
     short_recent = recent_wins.loc[recent_wins["working_days"].astype(float).fillna(9999) <= 120]
 
     f = {
-        "wins": len(wins), "bids": len(bids), "relevance": rel,
+        "wins": len(wins) + len(fed), "bids": len(bids), "relevance": rel,
+        "recent_permits": len(recent_permits),
         "last_activity": last_activity, "counties": g["county"].nunique(),
         "permit_age": permit_age, "plant": not plant.empty,
         "recent_wins": len(recent_wins), "short_recent_wins": len(short_recent),
@@ -200,13 +253,14 @@ def _company_row(key, g, biz_by_key, today, cutoff_24m) -> dict:
     rental, rental_why = score_rental(f)
 
     entity = biz[biz["is_entity"].astype(str).isin(["1", "True", "true"])] if not biz.empty and "is_entity" in biz else pd.DataFrame()
-    documented = bool(g["source"].isin(["txdot_bids", "txdot_planholders", "tceq_concrete"]).any())
+    documented = bool(g["source"].isin(["txdot_bids", "txdot_planholders", "tceq_concrete", "tceq_industrial",
+                                         "tceq_wastewater", "usaspending"]).any())
     if documented:
-        lead_type = "Documented activity"
+        lead_type = "Activity"
     elif permit_age is not None and permit_age <= settings.NEW_BUSINESS_DAYS:
         lead_type = "New business"
     else:
-        lead_type = "Registered business"
+        lead_type = "Registered"
 
     return {
         "company_key": key,
@@ -222,6 +276,9 @@ def _company_row(key, g, biz_by_key, today, cutoff_24m) -> dict:
         "txdot_bids_24m": f["bids"],
         "txdot_won_value_24m": float(wins["amount"].fillna(0).sum()) if not wins.empty else 0.0,
         "bidding_now": f["bidding_now"],
+        "federal_awards_24m": len(fed),
+        "federal_value_24m": float(fed["amount"].fillna(0).sum()) if not fed.empty else 0.0,
+        "recent_permits": len(recent_permits),
         "concrete_plants": len(plant),
         "permit_date": newest_permit,
         "last_activity": last_activity,
@@ -240,40 +297,54 @@ def _pts(p: float) -> str:
     return f"+{p:.0f}" if p >= 1 else f"+{p:.1f}"
 
 
+# Activity only counts fully when the work is loader work: a traffic-control firm with
+# 20 wins should not outrank a landscaper with 3.
+RELEVANCE_FACTOR = {3: 1.0, 2: 0.75, 1: 0.35, 0: 0.15}
+
+
 def score_sales(f: dict, today: date) -> tuple[int, list[str]]:
     w, pts, why = settings.SALES_WEIGHTS, 0.0, []
+    k = RELEVANCE_FACTOR[f["relevance"]]
+    note = "" if k == 1 else f" (×{k} for {relevance.LEVEL_NAMES[f['relevance']].lower()} loader relevance)"
     if f["wins"]:
-        p = w["wins"] * min(f["wins"], 10) / 10
-        pts += p; why.append(f"{_pts(p)} won {f['wins']} TxDOT project(s) in 24 months")
+        p = w["wins"] * min(f["wins"], 10) / 10 * k
+        pts += p; why.append(f"{_pts(p)} won {f['wins']} public contract(s) (TxDOT/federal) in 24 months{note}")
     if f["bids"]:
-        p = w["bids"] * min(f["bids"], 20) / 20
-        pts += p; why.append(f"{_pts(p)} submitted {f['bids']} TxDOT bid(s)")
+        p = w["bids"] * min(f["bids"], 20) / 20 * k
+        pts += p; why.append(f"{_pts(p)} submitted {f['bids']} TxDOT bid(s){note}")
     if f["relevance"]:
         p = w["relevance"] * f["relevance"] / 3
         pts += p; why.append(f"{_pts(p)} {relevance.LEVEL_NAMES[f['relevance']].lower()} loader relevance")
     age = _days_ago(f["last_activity"], today)
     if age is not None:
-        p = w["recency"] * (1 if age <= 90 else 0.66 if age <= 365 else 0.33 if age <= 730 else 0)
+        p = w["recency"] * (1 if age <= 90 else 0.66 if age <= 365 else 0.33 if age <= 730 else 0) * k
         if p:
-            pts += p; why.append(f"{_pts(p)} activity {age} days ago")
+            pts += p; why.append(f"{_pts(p)} activity {age} days ago{note}")
     if f["counties"] > 1:
-        p = w["multi_county"] * min(f["counties"], 4) / 4
-        pts += p; why.append(f"{_pts(p)} active in {f['counties']} counties")
+        p = w["multi_county"] * min(f["counties"], 4) / 4 * k
+        pts += p; why.append(f"{_pts(p)} active in {f['counties']} counties{note}")
     if f["permit_age"] is not None and f["permit_age"] <= settings.NEW_BUSINESS_DAYS:
         pts += w["new_business"]; why.append(f"+{w['new_business']} new business (permit {f['permit_age']} days ago)")
     if f["plant"]:
         pts += w["concrete_plant"]; why.append(f"+{w['concrete_plant']} operates a concrete plant")
+    if f.get("recent_permits"):
+        pts += w["recent_permit"]; why.append(f"+{w['recent_permit']} granted a new facility/wastewater permit in the last 12 months")
     return int(round(min(pts, 100))), why
 
 
 def score_rental(f: dict) -> tuple[int, list[str]]:
     w, pts, why = settings.RENTAL_WEIGHTS, 0.0, []
+    k = RELEVANCE_FACTOR[f["relevance"]]
+    note = "" if k == 1 else f" (×{k} for {relevance.LEVEL_NAMES[f['relevance']].lower()} loader relevance)"
     if f["short_recent_wins"]:
-        pts += w["recent_short_win"]; why.append(f"+{w['recent_short_win']} won a short job (≤120 working days) in the last 180 days")
+        p = w["recent_short_win"] * k
+        pts += p; why.append(f"{_pts(p)} won a short job (≤120 working days) in the last 180 days{note}")
     elif f["recent_wins"]:
-        pts += w["recent_win"]; why.append(f"+{w['recent_win']} won a job in the last 180 days")
+        p = w["recent_win"] * k
+        pts += p; why.append(f"{_pts(p)} won a job in the last 180 days{note}")
     if 1 <= f["wins"] <= 2:
-        pts += w["few_wins"]; why.append(f"+{w['few_wins']} only {f['wins']} win(s): one-off work suits renting")
+        p = w["few_wins"] * k
+        pts += p; why.append(f"{_pts(p)} only {f['wins']} win(s): one-off work suits renting{note}")
     if f["relevance"]:
         p = w["relevance"] * f["relevance"] / 3
         pts += p; why.append(f"{_pts(p)} {relevance.LEVEL_NAMES[f['relevance']].lower()} loader relevance")
@@ -281,4 +352,48 @@ def score_rental(f: dict) -> tuple[int, list[str]]:
         pts += w["very_new_business"]; why.append(f"+{w['very_new_business']} very new business (may rent before buying)")
     if f["bidding_now"]:
         pts += w["bidding_now"]; why.append(f"+{w['bidding_now']} bidding on an open TxDOT letting now")
+    if f.get("recent_permits"):
+        pts += w["recent_permit"]; why.append(f"+{w['recent_permit']} new permitted site in the last 12 months (equipment needed for a set period)")
     return int(round(min(pts, 100))), why
+
+
+INDUSTRIAL_LOADER = re.compile(
+    r"MULCH|COMPOST|LIVING EARTH|SOIL|LANDSCAP|NURSERY|RECYCL|SCRAP|METAL|AGGREGATE|SAND|GRAVEL|"
+    r"MATERIAL|CONCRETE|LANDFILL|WASTE|DEMOLI|CONSTRUCTION|YARD|TRANSFER|LUMBER|PALLET|FEED|GRAIN")
+
+
+def industrial_relevance(text: str) -> tuple[int, str]:
+    if INDUSTRIAL_LOADER.search(str(text).upper()):
+        return 2, "new industrial site in a materials-handling business (yard, recycling, mulch, aggregate, construction)"
+    return 1, "new industrial facility (loader use possible for yard and material handling)"
+
+
+def site_permits(con, permits: pd.DataFrame, businesses: pd.DataFrame) -> None:
+    """Houston permits have no company names; give each a county using ZIP codes.
+
+    A ZIP's county is the county most businesses in that ZIP are registered in
+    (from Comptroller records). Unknown ZIPs default to Harris and are flagged.
+    """
+    if permits.empty:
+        db.write(con, "site_permits", pd.DataFrame())
+        return
+    zmap = {}
+    if not businesses.empty and "zip" in businesses:
+        b = businesses.dropna(subset=["zip"]).assign(zip=lambda d: d["zip"].astype(str).str[:5])
+        zmap = b.groupby("zip")["county"].agg(lambda s: s.mode().iloc[0]).to_dict()
+    out = permits.copy()
+    out["zip"] = out["zip"].astype(str).str[:5]
+    out["county"] = out["zip"].map(zmap).fillna("Harris")
+    out["county_basis"] = out["zip"].map(lambda z: "ZIP code" if z in zmap else "assumed Harris (ZIP not matched)")
+    lv = out["comments"].map(lambda c: relevance.classify_many([c]))
+    out["relevance"] = [x[0] for x in lv]
+    out["reasons"] = ["; ".join(x[1]) for x in lv]
+    demo = out["permit_type"].str.lower().str.startswith("demol")
+    out.loc[demo & (out["relevance"] < 3), "relevance"] = 3
+    out.loc[demo & (out["reasons"] == ""), "reasons"] = "demolition / material removal"
+    sitework = out["comments"].str.contains(r"SITE ?WORK|SITEWRK|STWRK|DETENTION", case=False, regex=True)
+    out.loc[sitework, "relevance"] = 3
+    out.loc[sitework & (out["reasons"] == ""), "reasons"] = "site work"
+    out.loc[out["relevance"] == 0, "relevance"] = 2
+    out.loc[out["reasons"] == "", "reasons"] = "new construction (site work likely)"
+    db.write(con, "site_permits", out)

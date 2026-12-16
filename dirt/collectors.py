@@ -7,6 +7,9 @@ a dict of cleaned pandas DataFrames plus the raw rows to keep for auditing.
 from __future__ import annotations
 
 import hashlib
+import re
+import time
+from html.parser import HTMLParser
 from datetime import datetime, timezone
 
 import pandas as pd
@@ -339,10 +342,221 @@ def collect_tceq_concrete(fetch) -> dict:
     return {"tables": {"concrete_plants": pd.DataFrame(rows)}, "raw": {"tceq": raw}}
 
 
+# ---------------------------------------------------------------------------
+# TCEQ industrial stormwater permits  (new facilities, last 2 years)
+# ---------------------------------------------------------------------------
+def _two_years_ago() -> str:
+    return (datetime.now(timezone.utc) - pd.Timedelta(days=730)).strftime("%Y-%m-%d")
+
+
+def collect_tceq_industrial(fetch) -> dict:
+    ds = settings.SOURCES["tceq_industrial"]["dataset"]
+    upper = quote_list(c.upper() for c in settings.COUNTIES)
+    raw = fetch(ds, {
+        "$select": "permit_no,principal_name,site_name,county_name,physaddr_city_name,"
+                   "physaddr_lat_coord,physaddr_long_coord,permit_start_dt,permit_status",
+        "$where": f"starts_with(permit_no,'TXR05') AND county_name in {upper} "
+                  f"AND permit_start_dt >= '{_two_years_ago()}'",
+        "$order": "permit_no",
+    })
+    by_upper = {c.upper(): c for c in settings.COUNTIES}
+    rows = []
+    for r in raw:
+        county = by_upper.get((r.get("county_name") or "").upper())
+        if not county or not r.get("principal_name"):
+            continue
+        lat, lon = _num(r.get("physaddr_lat_coord")), _num(r.get("physaddr_long_coord"))
+        rows.append({
+            "permit_no": r.get("permit_no"),
+            "operator": names.display(r.get("principal_name")),
+            "company_key": names.normalize(r.get("principal_name")),
+            "site_name": names.display(r.get("site_name")),
+            "county": county,
+            "city": names.display(r.get("physaddr_city_name")).title(),
+            "latitude": lat or None, "longitude": lon or None,
+            "permit_start": _date(r.get("permit_start_dt")),
+            "status": r.get("permit_status"),
+            "source_url": _record_url(ds, permit_no=r.get("permit_no")),
+        })
+    return {"tables": {"tceq_industrial": pd.DataFrame(rows)}, "raw": {"tceq_industrial": raw}}
+
+
+# ---------------------------------------------------------------------------
+# TCEQ wastewater permits  (new domestic wastewater plants = new development)
+# ---------------------------------------------------------------------------
+def collect_tceq_wastewater(fetch) -> dict:
+    ds = settings.SOURCES["tceq_wastewater"]["dataset"]
+    upper = quote_list(c.upper() for c in settings.COUNTIES)
+    raw = fetch(ds, {
+        "$select": "permittee_name,ai_site_name,facility_county,site_city,authorization_type,"
+                   "date_coverage_began,authorization_status,permit_number,latitude,longitude",
+        "$where": f"upper(facility_county) in {upper} AND date_coverage_began >= '{_two_years_ago()}' "
+                  "AND authorization_type like '%DOM WW%'",
+        "$order": "permit_number",
+    })
+    by_upper = {c.upper(): c for c in settings.COUNTIES}
+    rows = []
+    for r in raw:
+        county = by_upper.get((r.get("facility_county") or "").upper())
+        permittee = r.get("permittee_name")
+        if not county or not permittee:
+            continue
+        # several permittees can be listed together, separated by ';'
+        for name in [n.strip() for n in str(permittee).split(";") if n.strip()]:
+            lat, lon = _num(r.get("latitude")), _num(r.get("longitude"))
+            rows.append({
+                "permit_number": r.get("permit_number"),
+                "permittee": names.display(name),
+                "company_key": names.normalize(name),
+                "site_name": names.display(r.get("ai_site_name")),
+                "county": county,
+                "city": names.display(r.get("site_city")).title(),
+                "latitude": lat or None, "longitude": lon or None,
+                "permit_start": _date(r.get("date_coverage_began")),
+                "permit_type": r.get("authorization_type"),
+                "status": r.get("authorization_status"),
+                "source_url": _record_url(ds, permit_number=r.get("permit_number")),
+            })
+    return {"tables": {"tceq_wastewater": pd.DataFrame(rows)}, "raw": {"tceq_wastewater": raw}}
+
+
+# ---------------------------------------------------------------------------
+# USAspending federal contract awards
+# ---------------------------------------------------------------------------
+USASPENDING_URL = "https://api.usaspending.gov/api/v2/search/spending_by_award/"
+USASPENDING_FIELDS = ["Award ID", "Recipient Name", "Award Amount", "Description", "Start Date",
+                      "End Date", "NAICS", "Awarding Agency", "Place of Performance Zip5"]
+
+
+def collect_usaspending(post_json) -> dict:
+    """One search per county: construction (NAICS 23) and landscaping (561730) contracts."""
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    rows, raw_all = [], []
+    for county, fips in settings.COUNTY_FIPS.items():
+        page = 1
+        while True:
+            body = {
+                "filters": {
+                    "award_type_codes": ["A", "B", "C", "D"],
+                    "time_period": [{"start_date": _two_years_ago(), "end_date": today}],
+                    "place_of_performance_locations": [{"country": "USA", "state": "TX", "county": fips}],
+                    "naics_codes": {"require": ["23", "561730"]},
+                },
+                "fields": USASPENDING_FIELDS,
+                "sort": "Award Amount", "order": "desc", "limit": 100, "page": page,
+            }
+            data = post_json(USASPENDING_URL, body)
+            results = data.get("results", []) or []
+            for r in results:
+                raw_all.append({"county": county, **r})
+                recipient = r.get("Recipient Name")
+                award_id = r.get("Award ID") or r.get("generated_internal_id")
+                if not recipient or not award_id:
+                    continue
+                naics = r.get("NAICS")
+                naics_code = naics.get("code") if isinstance(naics, dict) else naics
+                naics_desc = naics.get("description") if isinstance(naics, dict) else None
+                gid = r.get("generated_internal_id")
+                rows.append({
+                    "award_id": str(award_id),
+                    "recipient": names.display(recipient),
+                    "company_key": names.normalize(recipient),
+                    "county": county,
+                    "amount": _num(r.get("Award Amount")),
+                    "description": names.display(r.get("Description")),
+                    "start_date": _date(r.get("Start Date")),
+                    "end_date": _date(r.get("End Date")),
+                    "naics": str(naics_code) if naics_code else None,
+                    "naics_description": naics_desc,
+                    "agency": r.get("Awarding Agency"),
+                    "source_url": f"https://www.usaspending.gov/award/{gid}" if gid
+                                  else settings.SOURCES["usaspending"]["page"],
+                })
+            meta = data.get("page_metadata") or {}
+            if not meta.get("hasNext") or page >= 20:
+                break
+            page += 1
+            time.sleep(0.5)
+    df = pd.DataFrame(rows)
+    if not df.empty:
+        df = df.drop_duplicates(subset=["award_id", "company_key"])
+    return {"tables": {"federal_awards": df}, "raw": {"usaspending": raw_all}}
+
+
+# ---------------------------------------------------------------------------
+# City of Houston weekly permit report (HTML table; no company names)
+# ---------------------------------------------------------------------------
+HOUSTON_KEEP = re.compile(
+    r"SITE ?WORK|SITEWRK|STWRK|W/SW\b|/SW/|DETENTION|PAVING|PARKING LOT|GRADING|FILL|"
+    r"\bNEW\b.*(SHELL|WAREHOUSE|BLDG|BUILDING|SCHOOL|STORE|RETAIL|OFFICE|APART|HOTEL|CHURCH|FACILITY)|"
+    r"SHELL|WAREHOUSE|BLD ?DEMO|DEMO BLD|DEMO RES|DEMOLI", re.I)
+HOUSTON_SKIP = re.compile(r"REMODEL|REPAIR|INTERIOR|FLR\b|\(\d+/\d+\)|SPEC LIST|OCC REPORT", re.I)
+
+
+class _RowParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.rows, self._row, self._cell, self._depth = [], None, None, 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self._row = []
+        elif tag == "td" and self._row is not None:
+            self._cell = []
+
+    def handle_endtag(self, tag):
+        if tag == "td" and self._cell is not None and self._row is not None:
+            self._row.append(" ".join("".join(self._cell).split()))
+            self._cell = None
+        elif tag == "tr" and self._row is not None:
+            self.rows.append(self._row)
+            self._row = None
+
+    def handle_data(self, data):
+        if self._cell is not None:
+            self._cell.append(data)
+
+
+def parse_houston_permits(html: str) -> list[dict]:
+    parser = _RowParser()
+    parser.feed(html)
+    out = []
+    for cells in parser.rows:
+        if len(cells) != 6 or not re.fullmatch(r"\d{5}", cells[0]) or not re.fullmatch(r"\d{4}/\d{2}/\d{2}", cells[1]):
+            continue
+        zip_, date_, ptype, proj, addr, comments = cells
+        out.append({"zip": zip_, "permit_date": date_.replace("/", "-"), "permit_type": ptype,
+                    "project_no": proj, "address": addr, "comments": comments})
+    return out
+
+
+def collect_houston_permits(get_text) -> dict:
+    url = settings.SOURCES["houston_permits"]["page"]
+    rows = parse_houston_permits(get_text(url))
+    if not rows:
+        raise RuntimeError("No permit rows found on the City of Houston report page (format may have changed).")
+    keep = []
+    for r in rows:
+        text = f"{r['permit_type']} {r['comments']}"
+        demo = r["permit_type"].lower().startswith("demol")
+        if demo or (HOUSTON_KEEP.search(text) and not HOUSTON_SKIP.search(text)):
+            keep.append({**r, "issuer": "City of Houston", "source_url": url})
+    df = pd.DataFrame(keep, columns=["project_no", "zip", "permit_date", "permit_type", "address",
+                                     "comments", "issuer", "source_url"])
+    return {"tables": {"houston_permits": df.drop_duplicates("project_no")}, "raw": {"houston_permits": rows}}
+
+
+# ---------------------------------------------------------------------------
+# Registry: every collector takes a Net (or test fake) with .socrata/.post_json/.get_text
+# ---------------------------------------------------------------------------
 COLLECTORS = {
-    "txdot_bids": collect_txdot_bids,
-    "txdot_projects": collect_txdot_projects,
-    "txdot_planholders": collect_txdot_planholders,
-    "comptroller": collect_comptroller,
-    "tceq_concrete": collect_tceq_concrete,
+    "txdot_bids": lambda net: collect_txdot_bids(net.socrata),
+    "txdot_projects": lambda net: collect_txdot_projects(net.socrata),
+    "txdot_planholders": lambda net: collect_txdot_planholders(net.socrata),
+    "comptroller": lambda net: collect_comptroller(net.socrata),
+    "tceq_concrete": lambda net: collect_tceq_concrete(net.socrata),
+    "tceq_industrial": lambda net: collect_tceq_industrial(net.socrata),
+    "tceq_wastewater": lambda net: collect_tceq_wastewater(net.socrata),
+    "usaspending": lambda net: collect_usaspending(net.post_json),
+    "houston_permits": lambda net: collect_houston_permits(net.get_text),
 }

@@ -7,7 +7,19 @@ import streamlit as st
 from . import db, settings
 
 TABLES = ["companies", "evidence", "company_counties", "txdot_projects", "txdot_let_projects",
-          "project_relevance", "txdot_bids", "businesses", "concrete_plants", "source_runs"]
+          "project_relevance", "txdot_bids", "txdot_planholders", "businesses", "concrete_plants",
+          "tceq_industrial", "tceq_wastewater", "federal_awards", "site_permits", "source_runs"]
+
+# Groups used by the "Recent public records" feed
+RECORD_GROUPS = {
+    "txdot_bids": "Contract wins & bids",
+    "usaspending": "Contract wins & bids",
+    "txdot_planholders": "Bidding now",
+    "tceq_industrial": "New permits",
+    "tceq_wastewater": "New permits",
+    "tceq_concrete": "New permits",
+    "comptroller": "New businesses",
+}
 
 SOURCE_LABELS = {k: v["name"] for k, v in settings.SOURCES.items()}
 
@@ -61,7 +73,16 @@ def companies_in(data, counties) -> pd.DataFrame:
     comp = data["companies"]
     out = comp[comp["company_key"].isin(keys)].copy()
     out["trade"] = out["trade"].fillna("—")
+    out["county_short"] = out["counties"].map(short_counties)
     return out
+
+
+def short_counties(text) -> str:
+    """'Austin, Brazos, Harris' -> 'Austin +2' so tables stay narrow."""
+    parts = [p.strip() for p in str(text or "").split(",") if p.strip()]
+    if not parts:
+        return "—"
+    return parts[0] if len(parts) == 1 else f"{parts[0]} +{len(parts) - 1}"
 
 
 def last_updated(data) -> str:

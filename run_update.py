@@ -15,7 +15,7 @@ import traceback
 from datetime import datetime, timezone
 
 from dirt import build, collectors, db, settings
-from dirt.socrata import fetch_all
+from dirt.net import Net
 
 # Raw downloads are kept for auditing as GitHub Actions run artifacts (90 days),
 # not in the repository, so the repository stays small.
@@ -29,7 +29,8 @@ def save_raw(source: str, raw: dict) -> None:
         json.dump(raw, fh)
 
 
-def main(fetch=fetch_all, only: list[str] | None = None) -> int:
+def main(net=None, only: list[str] | None = None) -> int:
+    net = net or Net()
     fresh = not db.DB_PATH.exists()
     con = db.connect()
     if fresh:
@@ -43,7 +44,7 @@ def main(fetch=fetch_all, only: list[str] | None = None) -> int:
             continue
         label = settings.SOURCES[source]["name"]
         try:
-            result = collect(fetch)
+            result = collect(net)
             total = 0
             for table, df in result["tables"].items():
                 total += db.upsert_snapshot(con, table, df, run_date)

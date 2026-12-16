@@ -19,9 +19,12 @@ every lead to the public record behind it.
 | Project Information | TxDOT | Upcoming and recent projects, work types, locations, letting dates |
 | Plan Holders | TxDOT | Companies preparing bids right now |
 | Active Sales Tax Permit Holders | Texas Comptroller | Businesses by trade and county, including brand-new ones |
-| Water Quality General Permits | TCEQ | Concrete plants (loader users) |
+| Water Quality General Permits | TCEQ | Concrete plants, and new industrial facilities (yards, recycling, mulch, materials) |
+| Water Quality Individual Permits | TCEQ | New wastewater plants — usually a new subdivision or development |
+| Federal contract awards | USAspending.gov | Federal construction and landscaping contracts performed in these counties |
+| Weekly permit report | City of Houston | Site work, new construction and demolition permits (addresses only; no company names) |
 
-All come from **data.texas.gov**. The app updates itself every morning.
+All are free official sources. The app updates itself every morning.
 
 ---
 
