@@ -3,6 +3,7 @@ name: Update data
 on:
   schedule:
     - cron: "23 10 * * *"   # every day at 10:23 UTC (about 4:23 AM Central)
+    - cron: "47 17 * * *"   # backup run at 17:47 UTC (about 11:47 AM Central); GitHub sometimes skips scheduled runs
   workflow_dispatch:         # adds a "Run workflow" button on the Actions tab
 
 permissions:
