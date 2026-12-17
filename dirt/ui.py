@@ -127,3 +127,39 @@ CSS = """
 h1, h1 span {color: #F97316 !important;}
 </style>
 """
+
+
+# Source links: the pipeline stores exact-record API links (raw JSON). For people,
+# send them to the dataset's normal web page and show the number to search for there.
+_RECORD_FIELDS = {
+    "permit_no": "Permit",
+    "permit_number": "Permit",
+    "taxpayer_number": "Taxpayer",
+    "controlling_project_id_ccsj": "CCSJ",
+    "project_id": "Project",
+}
+
+
+def readable_source(url) -> tuple[str | None, str]:
+    """Return (web page link, record number to search for) for a stored source link."""
+    if not isinstance(url, str) or not url:
+        return None, ""
+    from urllib.parse import parse_qsl, urlsplit
+    parts = urlsplit(url)
+    if not parts.path.startswith("/resource/") or not parts.path.endswith(".json"):
+        return url, ""
+    dataset = parts.path[len("/resource/"):-len(".json")]
+    page = f"{parts.scheme}://{parts.netloc}/d/{dataset}"
+    for field, value in parse_qsl(parts.query):
+        if field in _RECORD_FIELDS and value:
+            return page, f"{_RECORD_FIELDS[field]} {value}"
+    return page, ""
+
+
+def readable_sources(df: pd.DataFrame, col: str = "url") -> pd.DataFrame:
+    """Copy of df with `col` pointing at web pages and a `record_no` column added."""
+    out = df.copy()
+    pairs = [readable_source(u) for u in out[col]] if col in out else []
+    out[col] = [p for p, _ in pairs]
+    out["record_no"] = [r for _, r in pairs]
+    return out

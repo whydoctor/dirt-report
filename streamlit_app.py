@@ -33,6 +33,8 @@ COL = {
     "trade": st.column_config.TextColumn("Trade", width="medium"),
     "last_activity": st.column_config.TextColumn("Latest", width="small"),
     "url": st.column_config.LinkColumn("Source", display_text="Open", width="small"),
+    "record_no": st.column_config.TextColumn("Record no.", width="small",
+                                             help="Search for this number on the source page"),
     "amount": st.column_config.NumberColumn("Amount", format="$%,.0f", width="small"),
 }
 
@@ -318,7 +320,8 @@ def company_detail(data, key: str):
                    "Dirt Report has no information about this company's fleet or purchase plans.")
 
     st.markdown(f"**Public records** {ui.label('fact')}")
-    table(ev, ["date", "role", "county", "detail", "amount", "url"])
+    table(ui.readable_sources(ev), ["date", "role", "county", "detail", "amount", "url", "record_no"])
+    st.caption("Source opens the public dataset's web page. Search there for the record number to find this entry.")
 
 
 # =============================================================================
@@ -490,7 +493,8 @@ def project_dialog(ccsj: str):
             st.markdown(f"- {r}")
     url = p.get("source_url") if isinstance(p.get("source_url"), str) else None
     if url:
-        st.markdown(f"[Open the TxDOT record]({url})")
+        page, record = ui.readable_source(url)
+        st.markdown(f"[Open the TxDOT dataset]({page})" + (f" and search for {record}" if record else ""))
 
     bids = data["txdot_bids"]
     b = bids[bids["ccsj"] == ccsj].sort_values("rank") if not bids.empty else bids

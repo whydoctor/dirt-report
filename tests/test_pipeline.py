@@ -342,3 +342,11 @@ def test_alternate_bids_keep_best_rank():
     bids = collectors.collect_txdot_bids(lambda ds, p: load("txdot_bid_items.json") if "specification_description" in p["$select"] else rows + [extra])["tables"]["txdot_bids"]
     jackson = bids[bids["company_key"] == "JACKSON EXCAVATION"]
     assert len(jackson) == 1 and jackson.iloc[0]["rank"] == 2
+
+
+def test_source_links_open_readable_pages():
+    from dirt import ui
+    assert ui.readable_source("https://data.texas.gov/resource/7fq8-wig2.json?permit_number=WQ0011545002") == (
+        "https://data.texas.gov/d/7fq8-wig2", "Permit WQ0011545002")
+    assert ui.readable_source("https://www.usaspending.gov/award/ABC") == ("https://www.usaspending.gov/award/ABC", "")
+    assert ui.readable_source(None) == (None, "")
