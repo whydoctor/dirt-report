@@ -45,13 +45,28 @@ def table(df, cols, height=None, select=False, key=None, narrow=False):
     if height:
         kwargs["height"] = height
     if select:
-        kwargs.update(on_select="rerun", selection_mode="single-row", key=key)
+        kwargs.update(on_select="rerun", selection_mode=PICK_MODE, key=key)
     return st.dataframe(df[cols], **kwargs)
 
 
+# Tables open a pop-up either from the row checkbox or by clicking the name in the row.
+PICK_MODE = ["single-row", "single-cell"]
+NAME_COLUMNS = {"name", "project"}
+
+
 def selected_row(event):
-    rows = event.selection.rows if event is not None and event.selection else []
-    return rows[0] if rows else None
+    """Row the user picked: a checked row, or a clicked company or project name."""
+    sel = event.selection if event is not None and event.selection else None
+    if not sel:
+        return None
+    rows = sel.get("rows") or []
+    if rows:
+        return rows[0]
+    for cell in sel.get("cells") or []:
+        row, col = cell
+        if col in NAME_COLUMNS:
+            return int(row)
+    return None
 
 
 @st.dialog("Company profile", width="large")
@@ -113,7 +128,7 @@ def page_overview():
     # ---- Recent public records -------------------------------------------
     st.subheader("Recent public records")
     st.caption("New permits, subdivision plats, contract wins and bids tied to a named company — "
-               "signs a company may be in the market. Select a row to open the company profile.")
+               "signs a company may be in the market. Click a company name to open its profile.")
     groups = ["New permits", "New subdivisions", "Contract wins & bids", "Bidding now"]
     picked = st.pills("Show", groups, selection_mode="multi",
                       default=["New permits", "New subdivisions", "Contract wins & bids"], label_visibility="collapsed")
@@ -159,7 +174,7 @@ def page_overview():
     nb["permit_date"] = nb["permit_date"].astype(str).str[:10]
     cfg_nb = {"permit_date": st.column_config.TextColumn("Registered", width="small")}
     ev_nb = st.dataframe(nb[["permit_date", "name", "trade", "county_short", "sales_score"]], hide_index=True,
-                         width="stretch", height=380, on_select="rerun", selection_mode="single-row", key="newbiz",
+                         width="stretch", height=380, on_select="rerun", selection_mode=PICK_MODE, key="newbiz",
                          column_config={**{c: COL[c] for c in ["name", "trade", "county_short", "sales_score"]}, **cfg_nb})
     open_company(nb, ev_nb, "newbiz")
 
@@ -187,7 +202,7 @@ def page_county():
 
     st.subheader("Recent public records")
     st.caption("Newest records tied to a company in this county (High and Medium loader fit). "
-               "Select a row to open the company profile and its source links.")
+               "Click a company name to open its profile and source links.")
     if ev.empty:
         st.info(f"No public records found for {county} County in the current sources.")
         return
@@ -383,7 +398,7 @@ def page_projects():
 
     mapped = view.dropna(subset=["latitude", "longitude"])
     st.markdown(f"**{len(view):,} projects** · {len(mapped):,} with TxDOT map coordinates · "
-                "click a point on the map or a row in the table for project details")
+                "click a point on the map or a project name in the table for details")
     if not mapped.empty:
         pts = mapped.assign(color=mapped["loader_fit"].map(FIT_COLORS))[
             ["longitude", "latitude", "ccsj", "project_name", "contact", "county", "when", "loader_fit", "color"]]
@@ -398,7 +413,7 @@ def page_projects():
            "county": COL["county"], "when": st.column_config.TextColumn("Letting", width="small"),
            "loader_fit": COL["relevance_level"]}
     event = st.dataframe(show[["project", "contact", "county", "when", "loader_fit"]], hide_index=True, width="stretch",
-                         height=380, column_config=cfg, on_select="rerun", selection_mode="single-row", key="projects")
+                         height=380, column_config=cfg, on_select="rerun", selection_mode=PICK_MODE, key="projects")
     row = selected_row(event)
     memo = st.session_state.setdefault("_opened", {})
     if row is None:
@@ -492,13 +507,13 @@ def project_dialog(ccsj: str):
     people = people.drop_duplicates("company_key").join(
         data["companies"].set_index("company_key")[["sales_score", "rental_score"]], on="company_key")
     people = people.rename(columns={"vendor_name": "name", "bid_amount": "amount"}).reset_index(drop=True)
-    st.caption("Select a company to see its profile here.")
+    st.caption("Click a company name to see its profile here.")
     ev2 = st.dataframe(people[["name", "role", "amount", "sales_score"]], hide_index=True, width="stretch",
                        column_config={"name": st.column_config.TextColumn("Company", width="medium"),
                                       "role": st.column_config.TextColumn("Record", width="medium"),
                                       "amount": st.column_config.NumberColumn("Bid", format="$%,.0f", width="small"),
                                       "sales_score": COL["sales_score"]},
-                       on_select="rerun", selection_mode="single-row", key=f"dlg_people_{ccsj}")
+                       on_select="rerun", selection_mode=PICK_MODE, key=f"dlg_people_{ccsj}")
     r2 = selected_row(ev2)
     if r2 is not None:
         st.divider()
@@ -529,7 +544,7 @@ def _permitted_sites(data, counties):
                                                       "New industrial facility": FIT_COLORS["Medium"]}))[
             ["longitude", "latitude", "company_key", "name", "site_name", "date", "kind", "color"]]
         st.caption("● orange = new wastewater plant · ● light orange = new industrial facility · "
-                   "click a point or a row for the company profile")
+                   "click a point or a company name for the profile")
         sev = map_chart(pts, "sites", "<b>{name}</b><br/>{site_name}<br/>{kind} · {date}", "sites_map")
         open_from_map(sev, "sites", "company_key", "sites_map", company_dialog)
     cfg = {"site_name": st.column_config.TextColumn("Site", width="medium"),
@@ -537,7 +552,7 @@ def _permitted_sites(data, counties):
     event = st.dataframe(sites[["date", "name", "site_name", "kind", "sales_score"]], hide_index=True, width="stretch",
                          height=380, column_config={**{c: COL[c] for c in ["date", "sales_score"]},
                                                     "name": st.column_config.TextColumn("Company", width="medium"), **cfg},
-                         on_select="rerun", selection_mode="single-row", key="sites")
+                         on_select="rerun", selection_mode=PICK_MODE, key="sites")
     open_company(sites, event, "sites")
     disclaimer()
 
