@@ -197,7 +197,7 @@ def page_overview():
 # =============================================================================
 def page_county():
     data = ui.require_data()
-    st.title("Leads by county")
+    st.title("Leads by County")
     county = st.selectbox("County", list(settings.COUNTIES), index=list(settings.COUNTIES).index("Harris"))
     comp = ui.companies_in(data, [county])
     ev = data["evidence"]; ev = ev[ev["county"] == county]
@@ -247,7 +247,7 @@ def page_leads():
     counties = ui.county_filter()
     comp = ui.companies_in(data, counties).copy()
 
-    st.title("Leads search")
+    st.title("Leads Search")
     st.markdown(f"{ui.label('inference')} Scores and loader fit are calculated from public records to help "
                 "you prioritize. Select a lead to see exactly why it scored the way it did.")
 
@@ -366,7 +366,7 @@ def _project_contacts(data) -> pd.DataFrame:
 def page_projects():
     data = ui.require_data()
     counties = ui.county_filter()
-    st.title("Projects map")
+    st.title("Projects Map")
     layer = st.segmented_control("Show", ["TxDOT projects", "New permitted sites", "Houston site permits"],
                                  default="TxDOT projects", label_visibility="collapsed")
     if layer == "New permitted sites":
@@ -644,10 +644,10 @@ def page_data():
 # =============================================================================
 pages = [
     st.Page(page_overview, title="Overview", default=True),
-    st.Page(page_county, title="Leads by county", url_path="leads-by-county"),
-    st.Page(page_leads, title="Leads search", url_path="leads-search"),
+    st.Page(page_county, title="Leads by County", url_path="leads-by-county"),
+    st.Page(page_leads, title="Leads Search", url_path="leads-search"),
     st.Page(page_companies, title="Companies", url_path="companies"),
-    st.Page(page_projects, title="Projects map", url_path="projects-map"),
+    st.Page(page_projects, title="Projects Map", url_path="projects-map"),
     st.Page(page_data, title="Data", url_path="data"),
 ]
 if __name__ == "__main__":  # lets tests import the page functions without running navigation

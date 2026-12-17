@@ -121,10 +121,14 @@ def label(kind: str) -> str:
 
 CSS = """
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Anton&display=swap');
 .block-container {padding-top: 2rem; max-width: 1300px;}
 [data-testid="stMetricValue"] {font-size: 1.8rem;}
 .dr-note {color: #9CA3AF; font-size: 0.85rem;}
 h1, h1 span {color: #F97316 !important;}
+/* Page titles: Impact, with Anton (a free look-alike) for devices that don't have Impact */
+h1, h1 span {font-family: Impact, Anton, "Arial Narrow", sans-serif !important;
+             font-weight: 400 !important; letter-spacing: 0.02em;}
 </style>
 """
 
