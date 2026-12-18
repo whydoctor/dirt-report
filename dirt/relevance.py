@@ -32,6 +32,17 @@ ITEM_RULES: list[tuple[str, int, str]] = [
 
 _COMPILED = [(re.compile(p), lvl, why) for p, lvl, why in ITEM_RULES]
 
+# "Materials only" contracts just deliver rock, base or backfill; the contractor who wins the
+# job does the site work. Suppliers run loaders at their yards (usually large wheel loaders),
+# so this work is capped at Medium.
+MATERIALS_ONLY = re.compile(r"MATERIALS? ONLY")
+MATERIALS_ONLY_LEVEL = 2
+MATERIALS_ONLY_NOTE = "supplying materials only, not doing the site work"
+
+
+def is_materials_only(text) -> bool:
+    return bool(text) and bool(MATERIALS_ONLY.search(str(text).upper()))
+
 
 def classify_text(text: str | None) -> tuple[int, str | None]:
     """Return (relevance 0-3, reason) for one item description or work type."""
@@ -40,6 +51,8 @@ def classify_text(text: str | None) -> tuple[int, str | None]:
     t = str(text).upper()
     for pattern, level, why in _COMPILED:
         if pattern.search(t):
+            if is_materials_only(t):
+                return min(level, MATERIALS_ONLY_LEVEL), f"{why} ({MATERIALS_ONLY_NOTE})"
             return level, why
     return 0, None
 
