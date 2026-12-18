@@ -46,13 +46,15 @@ FAKE_FRANCHISE = [
 ]
 
 
-def _vendor_row(vid, name, addr, city, zip_, phone, cols=26):
-    row = [vid, name, addr, "", city, "TX", zip_, "", phone, "", "M", "HI", "A", "HARRIS", "DESC", "123456",
-           "", "TEST CONTACT PERSON", "Y", "contact@example.com", "N", "N", "Y", " ", "", "01"][:cols]
+def _vendor_row(vid, name, addr, city, zip_, phone, cols=25):
+    row = [vid, name, addr, "", city, "TX", zip_, "USA", phone, "", "A", "HARRIS", "DESC", "123456",
+           "", "TEST CONTACT PERSON", "Y", "contact@example.com", "N", "N", "Y", " ", "", "01", ""][:cols]
     return ",".join(f'"{x}"' for x in row)
 
 
 FAKE_CMBL = "\n".join([
+    # real files start with a header row that is one column shorter than the data rows
+    ",".join(f"WEB_COL{i}" for i in range(24)),
     # matched by taxpayer number (franchise tax record) -> phone + address
     _vendor_row("3200000000100", "JACKSON EXCAVATION LLC", "PO BOX 5", "HEMPSTEAD", "77445", "979-555-0100"),
     # matched by taxpayer number to a sales tax permit holder
@@ -65,7 +67,7 @@ FAKE_CMBL = "\n".join([
     # not in the data at all
     _vendor_row("3200000000400", "UNRELATED VENDOR INC", "3 C ST", "WACO", "76701", "2545550105"),
 ]).encode()
-FAKE_HUB = _vendor_row("3200000000500", "BRAZOS PAVING, INC.", "4 D ST", "BRYAN", "77803", "979.555.0106", cols=23).encode()
+FAKE_HUB = _vendor_row("3200000000500", "BRAZOS PAVING, INC.", "4 D ST", "BRYAN", "77803", "979.555.0106", cols=21).encode()
 
 
 class FakeNet:
