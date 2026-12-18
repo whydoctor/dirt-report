@@ -338,7 +338,11 @@ function select(labelText, options, value, onChange, fmt = (x) => x) {
 // ---------------------------------------------------------------------------
 const dialog = $("#dialog");
 const dialogStack = [];
-function openDialog(render) { dialogStack.push(render); drawDialog(); if (!dialog.open) dialog.showModal(); }
+function openDialog(render) {
+  dialogStack.push(render);
+  if (!dialog.open) dialog.showModal(); // open first: some browsers (Safari) keep the old scroll position on a closed dialog
+  drawDialog();
+}
 function drawDialog() {
   const body = $("#dialog-body");
   body.innerHTML = "";
@@ -348,9 +352,10 @@ function drawDialog() {
     body.appendChild(back);
   }
   dialogStack[dialogStack.length - 1](body);
-  dialog.scrollTop = 0;
+  dialog.scrollTop = 0; // every profile opens at the top
+  requestAnimationFrame(() => { dialog.scrollTop = 0; });
 }
-dialog.addEventListener("close", () => { dialogStack.length = 0; $("#dialog-body").innerHTML = ""; });
+dialog.addEventListener("close", () => { dialogStack.length = 0; $("#dialog-body").innerHTML = ""; dialog.scrollTop = 0; });
 $(".dialog-close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
 const openCompany = (key) => openDialog((body) => companyDetail(body, key, true));
