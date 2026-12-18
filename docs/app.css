@@ -124,6 +124,22 @@ table.dt tr.clickable:hover td.name { color: var(--orange); text-decoration: und
 .score .bar i { display: block; height: 100%; background: var(--orange); border-radius: 3px; }
 .score.rental .bar i { background: var(--rental); }
 .score .n { width: 24px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text); }
+/* phone cards: on narrow screens each table row becomes a small card, so nothing scrolls sideways.
+   To undo, delete this block and the two "Phones show each row as a card" lines in app.js. */
+@media (max-width: 640px) {
+  .table-wrap { border: 0; background: none; overflow: auto; }
+  table.dt, table.dt tbody, table.dt td { display: block; width: 100%; }
+  table.dt thead { display: none; }
+  table.dt tr { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin-bottom: 8px; }
+  table.dt tbody tr:hover td { background: none; }
+  table.dt td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border: 0; text-align: right; min-width: 0; }
+  table.dt td::before { content: attr(data-label); color: var(--muted); text-align: left; flex: none; }
+  table.dt td:empty { display: none; }
+  table.dt td.name { display: block; order: -1; text-align: left; font-size: 14px; padding: 2px 0 6px; } /* company name on top */
+  table.dt td.name::before { content: none; }
+  table.dt td.clip { min-width: 0; }
+  .record { white-space: normal; justify-content: flex-end; flex-wrap: wrap; }
+}
 .more { margin-top: 10px; }
 .count { color: #C3C3C3; font-size: 13px; font-weight: 600; margin: 0 0 8px; }
 
