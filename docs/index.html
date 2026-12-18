@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dirt Report</title>
+<meta name="description" content="Compact-loader prospects in Southeast Texas, built from public records.">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<button id="menu-btn" class="menu-btn" aria-label="Open menu">☰</button>
+<aside id="sidebar" class="sidebar">
+  <nav id="nav" class="nav">
+    <a href="#/" data-page="overview">Overview</a>
+    <a href="#/leads-by-county" data-page="leads-by-county">Leads by County</a>
+    <a href="#/leads-search" data-page="leads-search">Leads Search</a>
+    <a href="#/companies" data-page="companies">Companies</a>
+    <a href="#/projects-map" data-page="projects-map">Projects Map</a>
+    <a href="#/data" data-page="data">Data</a>
+  </nav>
+  <div id="county-filter" class="county-filter"></div>
+  <p class="credit">Built by Cody Cantrell</p>
+</aside>
+<main id="main" class="main">
+  <div class="loading"><div class="spinner"></div>Loading public records…</div>
+</main>
+<dialog id="dialog" class="dialog">
+  <button class="dialog-close" aria-label="Close">✕</button>
+  <div id="dialog-body"></div>
+</dialog>
+<script src="vendor/papaparse.min.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
