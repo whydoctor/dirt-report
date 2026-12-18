@@ -465,7 +465,7 @@ function pageOverview(main) {
   const proj = D.txdot_projects.filter((p) => set.has(p.county));
   const upcoming = proj.filter((p) => blank(p.actual_let_date) && str(p.estimated_let_date) >= today);
   main.appendChild(frag(`
-    <h1>Dirt Report</h1>
+    <h1>Overview</h1>
     <p>Compact-loader prospects in Southeast Texas, built from public records.</p>
     ${metrics([["Companies identified", fmtInt(comp.length)], ["With project activity", fmtInt(comp.filter((c) => c.lead_type === "Project activity").length)],
       ["New businesses (12 mo)", fmtInt(comp.filter((c) => c.lead_type === "New business").length)], ["Upcoming TxDOT projects", fmtInt(upcoming.length)]])}
