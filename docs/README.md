@@ -13,3 +13,6 @@ Files: `index.html` (the page), `app.js` (the logic), `app.css` (the look),
 `vendor/` (two free open-source libraries: PapaParse for reading CSV files, Leaflet for the map).
 The county list and source descriptions are copied from `dirt/settings.py`; if those change,
 update the top of `app.js` to match.
+
+When you change `app.css` or `app.js`, also change the `?v=...` number after their names in
+`index.html`. That makes browsers fetch the new files instead of using an old saved copy.
