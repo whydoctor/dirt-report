@@ -443,3 +443,14 @@ def test_name_variants_and_phone_format():
     assert collectors.format_phone("555-0100") is None
     assert collectors.is_registered_name("Big Creek Construction, Ltd.")
     assert not collectors.is_registered_name("Servin Mowing")
+
+
+def test_materials_only_work_is_capped_at_medium():
+    lvl, why = relevance.classify_text("RIPRAP (MATERIALS ONLY)")
+    assert lvl == 2 and "materials only" in why
+    assert relevance.classify_text("RIPRAP (STONE PROTECTION)(12 IN)")[0] == 3
+    import pandas as pd
+    projects = pd.DataFrame([{"ccsj": "1", "project_name": "Brine FY 27 (Materials Only)", "description": "BACKFILL",
+                              "classification": None}])
+    prel = build.project_relevance(projects, pd.DataFrame(columns=["ccsj", "item"]), pd.DataFrame())
+    assert prel.iloc[0]["relevance"] == 2 and "materials only" in prel.iloc[0]["reasons"]

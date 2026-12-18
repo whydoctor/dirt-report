@@ -44,6 +44,10 @@ def project_relevance(let_projects, items, upcoming) -> pd.DataFrame:
     for _, p in let_projects.iterrows():
         texts = item_map.get(p["ccsj"]) or [p.get("description"), p.get("classification")]
         level, reasons = relevance.classify_many(texts)
+        if level > relevance.MATERIALS_ONLY_LEVEL and any(
+                relevance.is_materials_only(p.get(f)) for f in ("project_name", "description", "classification")):
+            level = relevance.MATERIALS_ONLY_LEVEL
+            reasons = [f"{r} ({relevance.MATERIALS_ONLY_NOTE})" for r in reasons]
         basis = "bid items" if p["ccsj"] in item_map else "project description"
         rows.append({"ccsj": p["ccsj"], "relevance": level,
                      "reasons": "; ".join(reasons), "basis": basis})
