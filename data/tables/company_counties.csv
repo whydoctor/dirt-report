@@ -324,6 +324,7 @@ AGUILAR LAWN CARE,Brazos,business location
 AGUILUZ LANDSCAPING,Harris,business location
 AHC CONSTRUCTION,Harris,business location
 AHS RECYCLING,Harris,facility location
+AHTNA CONSTRUCTION AND PRIMARY PRODUCTS,Chambers,federal contract location
 AHTNA GREAT LAKES E AND I JV,Galveston,federal contract location
 AHTNA INFRASTRUCTURE AND TECHNOLOGIES,Trinity,federal contract location
 AHTNA INFRASTRUCTURE AND TECHNOLOGIES,Walker,federal contract location
@@ -4158,7 +4159,6 @@ JINCO,Montgomery,business location
 JJ POOL CONSTRUCTION,Harris,business location
 JJ SANDBLASTING AND COATING,Liberty,business location
 JK 419 SERVICES LLC DBA JK 419 YARD CARE,Montgomery,business location
-JKB MATERIALS,Grimes,TxDOT project location
 JKB MATERIALS,Robertson,TxDOT project location
 JKH2 TREE SERVICE AND LAWN MAINTENANCE,Harris,business location
 JL CLASS CONSTRUCTION,Colorado,business location
@@ -5495,6 +5495,8 @@ O REILLY AUTO ENTERPRISES,Harris,subdivision location
 O RYAN WORKS,Montgomery,business location
 O SHEA EQUIPMENT,Harris,business location
 O T ELECTRIC,Harris,business location
+O TREVINO CONSTRUCTION,Brazos,TxDOT project location
+O TREVINO CONSTRUCTION,Chambers,TxDOT project location
 O TREVINO CONSTRUCTION,Leon,TxDOT project location
 OAK FOREST TREE SERVICE,Harris,business location
 OAK POINT HOMES,Montgomery,business location
