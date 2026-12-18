@@ -637,6 +637,148 @@ def collect_houston_plats(net, max_files: int = 6) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Company contact details: addresses and phones for companies already found above
+# ---------------------------------------------------------------------------
+# Legal endings that mark a registered company (not a person's own name).
+ENTITY_SUFFIX = re.compile(
+    r"(^|[\s,])(L\.?\s?L\.?\s?C|INC|INCORPORATED|CORP|CORPORATION|L\.?\s?P|LTD|LIMITED|L\.?L\.?P|P\.?L\.?L\.?C|"
+    r"CO|COMPANY|P\.?C)\.?$", re.I)
+_NAME_ENDINGS = ["", " LLC", ", LLC", " L.L.C.", ", L.L.C.", " INC", " INC.", ", INC", ", INC.", " LP", ", LP",
+                 ", L.P.", " LTD", ", LTD", ", LTD.", " CORP", " CORPORATION", ", CORP.", " CO", " CO.", ", CO.",
+                 " COMPANY", " PLLC", ", PLLC"]
+
+
+def is_registered_name(name) -> bool:
+    """True if the name ends in a legal ending such as LLC, Inc., LP or Ltd."""
+    return bool(ENTITY_SUFFIX.search(names.display(name).strip(" .,")))
+
+
+def name_variants(name) -> set[str]:
+    """Spellings a state register may use for one company name ('ABC, LLC', 'ABC LLC', 'ABC INC'…)."""
+    upper = names.display(name).upper().strip()
+    if not upper:
+        return set()
+    base = ENTITY_SUFFIX.sub("", upper.rstrip(" .")).strip(" ,")
+    return {upper} | {base + e for e in _NAME_ENDINGS if base}
+
+
+def format_phone(raw) -> str | None:
+    """'7135551234' or '713-555-1234 x12' -> '(713) 555-1234'. Returns None if it is not a US number."""
+    digits = re.sub(r"\D", "", str(raw or ""))
+    if len(digits) >= 11 and digits[0] == "1":
+        digits = digits[1:]
+    if len(digits) < 10 or digits[0] in "01":
+        return None
+    return f"({digits[:3]}) {digits[3:6]}-{digits[6:10]}"
+
+
+def collect_franchise_tax(fetch, targets: dict, batch: int = 12) -> dict:
+    """Mailing addresses of registered companies (LLCs, corporations…) found in the other sources.
+
+    Only companies that do not already have an address are looked up, by exact name.
+    """
+    ds = settings.SOURCES["franchise_tax"]["dataset"]
+    wanted = targets.get("need_address", {})
+    keys = sorted(wanted)
+    rows, calls = [], 0
+    for i in range(0, len(keys), batch):
+        variants = sorted({v for k in keys[i:i + batch] for n in wanted[k] for v in name_variants(n)})
+        if not variants:
+            continue
+        calls += 1
+        raw = fetch(ds, {
+            "$select": "taxpayer_number,taxpayer_name,taxpayer_address,taxpayer_city,taxpayer_state,taxpayer_zip",
+            "$where": f"taxpayer_name in {quote_list(variants)}",
+            "$order": "taxpayer_number",
+        })
+        for r in raw:
+            key = names.normalize(r.get("taxpayer_name"))
+            if key not in wanted or not r.get("taxpayer_number") or not r.get("taxpayer_address"):
+                continue
+            rows.append({
+                "taxpayer_number": str(r["taxpayer_number"]),
+                "name": names.display(r.get("taxpayer_name")),
+                "company_key": key,
+                "address": names.display(r.get("taxpayer_address")),
+                "city": names.display(r.get("taxpayer_city")).title(),
+                "state": names.display(r.get("taxpayer_state")).upper(),
+                "zip": str(r.get("taxpayer_zip") or "")[:5],
+                "source_url": _record_url(ds, taxpayer_number=r["taxpayer_number"]),
+            })
+    df = pd.DataFrame(rows, columns=["taxpayer_number", "name", "company_key", "address", "city", "state",
+                                     "zip", "source_url"])
+    return {"tables": {"franchise_tax": df}, "raw": {"franchise_tax": {"lookups": len(keys), "calls": calls,
+                                                                           "found": len(df)}}}
+
+
+# Column positions in the Comptroller's vendor files (same for web_name.csv and hub_name.csv;
+# layout: comptroller.texas.gov/purchasing/downloads/web_name_doc.txt). Only these columns are
+# ever read: contact person, email, gender and ethnicity columns are skipped on purpose.
+VENDOR_COLS = {0: "vid", 1: "name", 2: "addr1", 3: "addr2", 4: "city", 5: "state", 6: "zip", 8: "phone"}
+
+
+def parse_vendor_file(content: bytes) -> pd.DataFrame:
+    import io
+    df = pd.read_csv(io.BytesIO(content), header=None, dtype=str, keep_default_na=False, encoding="latin-1",
+                     on_bad_lines="skip", skipinitialspace=True)
+    if df.shape[1] < 14:
+        raise RuntimeError(f"State vendor file layout changed: {df.shape[1]} columns")
+    df = df[list(VENDOR_COLS)].rename(columns=VENDOR_COLS)
+    df = df.apply(lambda col: col.str.strip())
+    df = df[df["vid"].str[:11].str.isdigit()]   # drops a header row, if there is one
+    if df.empty:
+        raise RuntimeError("State vendor file had no vendor rows (format may have changed).")
+    return df
+
+
+def collect_state_vendors(get_bytes, targets: dict) -> dict:
+    """Business phones (and addresses) from the state vendor lists, for companies found in the other sources.
+
+    A vendor is matched by Texas taxpayer number when one is known (the first 11 digits of the
+    vendor ID), otherwise by exact company name.
+    """
+    keys = set(targets.get("keys", ()))
+    taxpayers = set(targets.get("taxpayers", ()))
+    rows, read = [], 0
+    for list_name, url in settings.STATE_VENDOR_FILES.items():
+        vendors = parse_vendor_file(get_bytes(url))
+        read += len(vendors)
+        for v in vendors.itertuples(index=False):
+            tp = v.vid[:11]
+            key = names.normalize(v.name)
+            by_tp = tp in taxpayers
+            if not by_tp and key not in keys:
+                continue
+            registered = by_tp or is_registered_name(v.name)
+            if settings.CONTACTS_FOR_REGISTERED_COMPANIES_ONLY and not registered:
+                continue
+            phone = format_phone(v.phone)
+            address = names.display(" ".join(x for x in (v.addr1, v.addr2) if x))
+            if not phone and not address:
+                continue
+            rows.append({
+                # the vendor ID is not stored: for a sole owner it can be based on a personal tax ID
+                "vendor_id": f"{list_name}-" + hashlib.sha1(v.vid.encode()).hexdigest()[:16],
+                "taxpayer_number": tp if registered else None,
+                "name": names.display(v.name),
+                "company_key": key,
+                "matched_by": "taxpayer number" if by_tp else "name",
+                "registered": registered,
+                "address": address or None,
+                "city": names.display(v.city).title() or None,
+                "state": names.display(v.state).upper() or None,
+                "zip": str(v.zip or "")[:5] or None,
+                "phone": phone,
+                "list": list_name,
+                "source_url": settings.SOURCES["state_vendors"]["page"],
+            })
+    df = pd.DataFrame(rows, columns=["vendor_id", "taxpayer_number", "name", "company_key", "matched_by",
+                                     "registered", "address", "city", "state", "zip", "phone", "list", "source_url"])
+    df = df.drop_duplicates(subset=["vendor_id"])
+    return {"tables": {"state_vendors": df}, "raw": {"state_vendors": {"vendors_read": read, "matched": len(df)}}}
+
+
+# ---------------------------------------------------------------------------
 # Registry: every collector takes a Net (or test fake) with .socrata/.post_json/.get_text
 # ---------------------------------------------------------------------------
 COLLECTORS = {
@@ -650,4 +792,7 @@ COLLECTORS = {
     "usaspending": lambda net: collect_usaspending(net.post_json),
     "houston_permits": lambda net: collect_houston_permits(net.get_text),
     "houston_plats": lambda net: collect_houston_plats(net),
+    # these two only add contact details to companies found above, so they run last
+    "franchise_tax": lambda net: collect_franchise_tax(net.socrata, net.targets()),
+    "state_vendors": lambda net: collect_state_vendors(net.get_bytes, net.targets()),
 }

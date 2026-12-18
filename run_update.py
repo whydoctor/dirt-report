@@ -38,6 +38,8 @@ def main(net=None, only: list[str] | None = None) -> int:
     run_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     run_date = run_at[:10]
     failures = 0
+    # the contact-detail sources look up companies found by the sources that run before them
+    net.targets = lambda: build.lookup_targets(con)
 
     for source, collect in collectors.COLLECTORS.items():
         if only and source not in only:

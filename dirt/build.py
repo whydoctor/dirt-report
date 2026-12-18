@@ -59,6 +59,125 @@ def project_relevance(let_projects, items, upcoming) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------------------
+# Company contact details (address and phone)
+# ---------------------------------------------------------------------------
+# Source tables and the column holding the company name, for every source that names companies.
+NAME_COLUMNS = {
+    "txdot_bids": "vendor_name", "txdot_planholders": "vendor_name", "concrete_plants": "operator",
+    "tceq_industrial": "operator", "tceq_wastewater": "permittee", "federal_awards": "recipient",
+    "houston_plats": "developer",
+}
+
+
+def _taxpayer_from_business_id(business_id) -> str | None:
+    """'CPA-32082029243-1' -> '32082029243' (registered companies only)."""
+    m = re.match(r"CPA-(\d{11})-", str(business_id or ""))
+    return m.group(1) if m else None
+
+
+def lookup_targets(con) -> dict:
+    """Which companies the contact-detail sources should look up.
+
+    keys          every company name key in the data (for phone matching)
+    need_address  key -> original names, for companies with project records but no address yet
+    taxpayers     Texas taxpayer numbers of registered companies (exact vendor-list matches)
+    """
+    names_by_key: dict[str, set] = {}
+    for table, col in NAME_COLUMNS.items():
+        df = db.read(con, table)
+        if df.empty or col not in df:
+            continue
+        for key, name in zip(df["company_key"], df[col]):
+            if isinstance(key, str) and key and isinstance(name, str):
+                names_by_key.setdefault(key, set()).add(name)
+    biz = db.read(con, "businesses")
+    have_address, taxpayers, keys = set(), set(), set(names_by_key)
+    if not biz.empty:
+        ent = biz[biz["is_entity"].astype(str).isin(["1", "True", "true"])]
+        for _, b in ent.iterrows():
+            keys.update(k for k in (b.get("company_key"), b.get("legal_key")) if isinstance(k, str) and k)
+            if isinstance(b.get("address"), str) and b["address"]:
+                have_address.update(k for k in (b.get("company_key"), b.get("legal_key")) if isinstance(k, str))
+            tp = _taxpayer_from_business_id(b.get("business_id"))
+            if tp:
+                taxpayers.add(tp)
+    franchise = db.read(con, "franchise_tax")
+    if not franchise.empty:
+        taxpayers.update(franchise["taxpayer_number"].dropna().astype(str))
+    return {
+        "keys": keys,
+        "need_address": {k: v for k, v in names_by_key.items() if k not in have_address},
+        "taxpayers": taxpayers,
+    }
+
+
+def _one_line(address, city, state, zip_) -> str | None:
+    parts = [str(x).strip() for x in (address, city) if isinstance(x, str) and x.strip()]
+    if not parts:
+        return None
+    tail = " ".join(str(x).strip() for x in (state or "TX", zip_) if isinstance(x, str) and x.strip())
+    return ", ".join(parts + ([tail] if tail else [])).upper()
+
+
+SALES_TAX_LABEL = "Texas sales tax permit (business location)"
+FRANCHISE_LABEL = "Texas franchise tax record (mailing address)"
+VENDOR_LABEL = "Texas state vendor list (CMBL/HUB)"
+
+
+def contact_details(businesses, franchise, vendors, canon) -> dict:
+    """company_key -> {address, address_source, address_url, phone, phone_source}.
+
+    Address: the sales tax permit's business location first, then the franchise tax
+    mailing address, then the state vendor list. Phone: state vendor list only.
+    A name match that points to two different companies is skipped (it can't be told apart).
+    """
+    out: dict[str, dict] = {}
+
+    def put(key, **vals):
+        row = out.setdefault(key, {})
+        for k, v in vals.items():
+            row.setdefault(k, v)
+
+    tp_to_key = {}
+    if not businesses.empty:
+        ent = businesses[businesses["is_entity"].astype(str).isin(["1", "True", "true"])]
+        for _, b in ent.iterrows():
+            tp = _taxpayer_from_business_id(b.get("business_id"))
+            if tp:
+                tp_to_key.setdefault(tp, b["company_key"])
+            line = _one_line(b.get("address"), b.get("city"), "TX", str(b.get("zip") or "")[:5])
+            if line:
+                put(b["company_key"], address=line, address_source=SALES_TAX_LABEL, address_url=b.get("source_url"))
+    if not franchise.empty:
+        franchise = franchise.assign(key=franchise["company_key"].map(canon))
+        for key, g in franchise.groupby("key"):
+            if g["taxpayer_number"].nunique() != 1:
+                continue  # two registered companies with the same name: don't guess
+            r = g.iloc[0]
+            tp_to_key.setdefault(str(r["taxpayer_number"]), key)
+            line = _one_line(r.get("address"), r.get("city"), r.get("state"), r.get("zip"))
+            if line:
+                put(key, address=line, address_source=FRANCHISE_LABEL, address_url=r.get("source_url"))
+    if not vendors.empty:
+        v = vendors.copy()
+        by_tp = v["taxpayer_number"].astype(str).map(tp_to_key)
+        v["key"] = by_tp.where(by_tp.notna(), v["company_key"].map(canon))
+        v["exact"] = by_tp.notna()
+        for key, g in v.groupby("key"):
+            g = g[g["exact"]] if g["exact"].any() else g
+            phones = g["phone"].dropna().unique()
+            if len(phones) == 1:
+                put(key, phone=phones[0], phone_source=VENDOR_LABEL)
+            places = g.dropna(subset=["address"]).drop_duplicates(subset=["address", "city"])
+            if len(places) == 1:
+                r = places.iloc[0]
+                line = _one_line(r.get("address"), r.get("city"), r.get("state"), r.get("zip"))
+                if line:
+                    put(key, address=line, address_source=VENDOR_LABEL, address_url=r.get("source_url"))
+    return out
+
+
+# ---------------------------------------------------------------------------
 def build(con, today: date | None = None) -> dict:
     today = today or date.today()
     cutoff_24m = (today - timedelta(days=730)).isoformat()
@@ -74,6 +193,8 @@ def build(con, today: date | None = None) -> dict:
     wastewater = db.read(con, "tceq_wastewater")
     federal = db.read(con, "federal_awards")
     plats = db.read(con, "houston_plats")
+    franchise = _current(db.read(con, "franchise_tax"), con, "franchise_tax")
+    vendors = _current(db.read(con, "state_vendors"), con, "state_vendors")
     site_permits(con, db.read(con, "houston_permits"), businesses)
 
     prel = project_relevance(let_projects, items, upcoming)
@@ -214,16 +335,18 @@ def build(con, today: date | None = None) -> dict:
 
     # --- companies --------------------------------------------------------
     biz_by_key = businesses.groupby("company_key") if not businesses.empty else None
+    contacts = contact_details(businesses, franchise, vendors, canon)
     companies = []
     for key, g in evidence.groupby("company_key"):
-        companies.append(_company_row(key, g, biz_by_key, today, cutoff_24m))
+        companies.append(_company_row(key, g, biz_by_key, today, cutoff_24m, contacts.get(key, {})))
     comp = pd.DataFrame(companies).sort_values("sales_score", ascending=False)
     db.write(con, "companies", comp)
     return {"companies": len(comp), "evidence": len(evidence)}
 
 
 # ---------------------------------------------------------------------------
-def _company_row(key, g, biz_by_key, today, cutoff_24m) -> dict:
+def _company_row(key, g, biz_by_key, today, cutoff_24m, contact=None) -> dict:
+    contact = contact or {}
     bids = g[(g["source"] == "txdot_bids") & (g["date"].fillna("") >= cutoff_24m)]
     wins = bids[bids["won"]]
     plans = g[(g["source"] == "txdot_planholders") & (g["date"].fillna("") >= today.isoformat())]
@@ -283,7 +406,11 @@ def _company_row(key, g, biz_by_key, today, cutoff_24m) -> dict:
         "lead_type": lead_type,
         "trade": "; ".join(sorted(set(biz["trade"]))) if not biz.empty else None,
         "city": entity["city"].iloc[0] if not entity.empty else (biz["city"].iloc[0] if not biz.empty else None),
-        "address": entity["address"].iloc[0] if not entity.empty else None,
+        "address": contact.get("address"),
+        "address_source": contact.get("address_source"),
+        "address_url": contact.get("address_url"),
+        "phone": contact.get("phone"),
+        "phone_source": contact.get("phone_source"),
         "counties": ", ".join(sorted(g["county"].unique())),
         "county_count": f["counties"],
         "sources": ", ".join(sorted(g["source"].unique())),

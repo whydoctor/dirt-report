@@ -24,6 +24,8 @@ every lead to the public record behind it.
 | Federal contract awards | USAspending.gov | Federal construction and landscaping contracts performed in these counties |
 | Subdivision plat reports | City of Houston | New subdivisions with developer, lots and acreage (Houston and its ETJ) |
 | Weekly permit report | City of Houston | Site work, new construction and demolition permits (addresses only; no company names) |
+| Active Franchise Tax Permit Holders | Texas Comptroller | Mailing address for registered companies (LLC, Inc., LP) found above |
+| State vendor lists (CMBL/HUB) | Texas Comptroller | Business phone and address for companies found above (registered companies only; contact names and emails are never stored) |
 
 All are free official sources. The app updates itself every morning.
 
