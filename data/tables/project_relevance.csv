@@ -1067,34 +1067,34 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6476-11-001,3,"concrete flatwork (curb, sidewalk, driveways): FULL-DEPTH REPAIR OF CONCRETE PAVEMENT; topsoil, sod or landscaping: LANDSCAPE ESTABLISHMENT; repair or erosion-control work: FLEXIBLE PAVEMENT STRUCTURE REPAIR; right-of-way maintenance: ROADSIDE MOWING",bid items
 6476-15-001,2,"right-of-way maintenance: LITTER REMOVAL, ROADSIDE MOWING",bid items
 6476-29-001,3,site clearing / right-of-way preparation: TREE AND BRUSH REMOVAL,bid items
-6476-33-001,3,drainage work: RIPRAP (MATERIALS ONLY),bid items
+6476-33-001,2,"drainage work (supplying materials only, not doing the site work): RIPRAP (MATERIALS ONLY)",bid items
 6476-51-001,0,,bid items
 6476-52-001,0,,bid items
-6476-53-001,3,drainage work: RIPRAP (MATERIALS ONLY),bid items
+6476-53-001,2,"drainage work (supplying materials only, not doing the site work): RIPRAP (MATERIALS ONLY)",bid items
 6476-54-001,0,,bid items
 6476-55-001,0,,bid items
 6476-56-001,0,,bid items
-6476-57-001,3,base and subgrade work: FLEXIBLE BASE (MATERIALS ONLY),bid items
+6476-57-001,2,"base and subgrade work (supplying materials only, not doing the site work): FLEXIBLE BASE (MATERIALS ONLY)",bid items
 6476-58-001,0,,bid items
 6476-59-001,0,,bid items
 6476-60-001,0,,bid items
 6476-61-001,0,,bid items
-6476-62-001,3,"concrete flatwork (curb, sidewalk, driveways): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
-6476-63-001,3,"concrete flatwork (curb, sidewalk, driveways): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
-6476-64-001,3,"concrete flatwork (curb, sidewalk, driveways): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
-6476-65-001,3,"concrete flatwork (curb, sidewalk, driveways): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
+6476-62-001,2,"concrete flatwork (curb, sidewalk, driveways) (supplying materials only, not doing the site work): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
+6476-63-001,2,"concrete flatwork (curb, sidewalk, driveways) (supplying materials only, not doing the site work): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
+6476-64-001,2,"concrete flatwork (curb, sidewalk, driveways) (supplying materials only, not doing the site work): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
+6476-65-001,2,"concrete flatwork (curb, sidewalk, driveways) (supplying materials only, not doing the site work): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
 6476-67-001,3,"drainage work: PUMP STATIONS AND DRAINAGE SYSTEM CLEANING, STORM SEWER (TELEVISION INSPECTION)",bid items
 6476-73-001,2,intersection / sidewalk improvements: RADAR VEHICLE DETECTION SYSTEM FOR SIGNALIZED INTERSECTION CONTROL,bid items
 6476-75-001,0,,bid items
 6476-78-001,0,,bid items
 6476-79-001,0,,bid items
 6476-80-001,0,,bid items
-6476-81-001,3,base and subgrade work: FLEXIBLE BASE (MATERIALS ONLY),bid items
+6476-81-001,2,"base and subgrade work (supplying materials only, not doing the site work): FLEXIBLE BASE (MATERIALS ONLY)",bid items
 6476-82-001,0,,bid items
-6476-83-001,3,drainage work: RIPRAP (MATERIALS ONLY),bid items
+6476-83-001,2,"drainage work (supplying materials only, not doing the site work): RIPRAP (MATERIALS ONLY)",bid items
 6476-85-001,0,,bid items
 6476-86-001,0,,bid items
-6476-90-001,3,"concrete flatwork (curb, sidewalk, driveways): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
+6476-90-001,2,"concrete flatwork (curb, sidewalk, driveways) (supplying materials only, not doing the site work): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
 6476-93-001,0,,bid items
 6476-96-001,2,repair or erosion-control work: FLEXIBLE PAVEMENT STRUCTURE REPAIR,bid items
 6477-39-001,3,"earthwork (excavation, embankment or backfill): BACKFILLING PAVEMENT EDGES",bid items
@@ -1135,7 +1135,7 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6479-24-001,3,"concrete flatwork (curb, sidewalk, driveways): FULL-DEPTH REPAIR OF CONCRETE PAVEMENT; drainage work: RIPRAP",bid items
 6479-26-001,0,,bid items
 6479-27-001,0,,bid items
-6479-28-001,3,drainage work: RIPRAP (MATERIALS ONLY),bid items
+6479-28-001,2,"drainage work (supplying materials only, not doing the site work): RIPRAP (MATERIALS ONLY)",bid items
 6479-30-001,0,,bid items
 6479-32-001,0,,bid items
 6479-42-001,0,,bid items
@@ -1166,7 +1166,7 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6481-76-001,0,,bid items
 6481-80-001,0,,bid items
 6481-84-001,0,,bid items
-6481-90-001,3,drainage work: RIPRAP (MATERIALS ONLY),bid items
+6481-90-001,2,"drainage work (supplying materials only, not doing the site work): RIPRAP (MATERIALS ONLY)",bid items
 6481-91-001,3,"topsoil, sod or landscaping: LANDSCAPE MAINTENANCE",bid items
 6481-92-001,0,,bid items
 6481-93-001,3,"topsoil, sod or landscaping: LANDSCAPE MAINTENANCE",bid items
@@ -1258,7 +1258,7 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6487-83-001,3,"topsoil, sod or landscaping: LANDSCAPE ESTABLISHMENT, LANDSCAPE PLANTING, SODDING FOR EROSION CONTROL; site clearing / right-of-way preparation: PREPARING RIGHT OF WAY; repair or erosion-control work: TEMPORARY EROSION, SEDIMENTATION, AND ENVIRONMENTAL CONTROLS",bid items
 6487-95-001,0,,bid items
 6488-07-001,3,drainage work: RIPRAP,bid items
-6488-46-001,3,drainage work: RIPRAP (MATERIALS ONLY),bid items
+6488-46-001,2,"drainage work (supplying materials only, not doing the site work): RIPRAP (MATERIALS ONLY)",bid items
 6488-48-001,0,,bid items
 6488-49-001,0,,bid items
 6488-59-001,0,,bid items
@@ -1291,15 +1291,15 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6491-33-001,3,"earthwork (excavation, embankment or backfill): BACKFILLING PAVEMENT EDGES; concrete flatwork (curb, sidewalk, driveways): INTERSECTIONS, DRIVEWAYS, AND TURNOUTS; topsoil, sod or landscaping: SEEDING FOR EROSION CONTROL; repair or erosion-control work: FLEXIBLE PAVEMENT STRUCTURE REPAIR",bid items
 6491-35-001,0,,project description
 6491-36-001,3,"drainage work: ADJUSTING MANHOLES AND INLETS, RIPRAP; earthwork (excavation, embankment or backfill): BACKFILLING PAVEMENT EDGES, EXCAVATION AND BACKFILL FOR STRUCTURES, FLOWABLE BACKFILL; concrete flatwork (curb, sidewalk, driveways): CONCRETE CURB, GUTTER, AND COMBINED CURB AND GUTTER, FULL-DEPTH REPAIR OF CONCRETE PAVEMENT, SIDEWALKS; demolition / material removal: REMOVING CONCRETE, REMOVING TREATED AND UNTREATED BASE AND ASPHALT PAVEMENT; repair or erosion-control work: FLEXIBLE PAVEMENT STRUCTURE REPAIR",bid items
-6491-43-001,3,"concrete flatwork (curb, sidewalk, driveways): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
-6491-69-001,3,base and subgrade work: FLEXIBLE BASE (MATERIALS ONLY),bid items
-6491-70-001,3,base and subgrade work: FLEXIBLE BASE (MATERIALS ONLY),bid items
-6491-71-001,3,drainage work: RIPRAP (MATERIALS ONLY),bid items
+6491-43-001,2,"concrete flatwork (curb, sidewalk, driveways) (supplying materials only, not doing the site work): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
+6491-69-001,2,"base and subgrade work (supplying materials only, not doing the site work): FLEXIBLE BASE (MATERIALS ONLY)",bid items
+6491-70-001,2,"base and subgrade work (supplying materials only, not doing the site work): FLEXIBLE BASE (MATERIALS ONLY)",bid items
+6491-71-001,2,"drainage work (supplying materials only, not doing the site work): RIPRAP (MATERIALS ONLY)",bid items
 6491-72-001,0,,bid items
 6491-88-001,3,"earthwork (excavation, embankment or backfill): EXCAVATION AND BACKFILL FOR STRUCTURES; repair or erosion-control work: FLEXIBLE PAVEMENT STRUCTURE REPAIR",bid items
 6491-89-001,3,"topsoil, sod or landscaping: LANDSCAPE MAINTENANCE",bid items
-6492-00-001,3,"base and subgrade work: FLEXIBLE BASE (MATERIALS ONLY); concrete flatwork (curb, sidewalk, driveways): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
-6492-01-001,3,"base and subgrade work: FLEXIBLE BASE (MATERIALS ONLY); concrete flatwork (curb, sidewalk, driveways): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY); drainage work: RIPRAP (MATERIALS ONLY)",bid items
+6492-00-001,2,"base and subgrade work (supplying materials only, not doing the site work): FLEXIBLE BASE (MATERIALS ONLY); concrete flatwork (curb, sidewalk, driveways) (supplying materials only, not doing the site work): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
+6492-01-001,2,"base and subgrade work (supplying materials only, not doing the site work): FLEXIBLE BASE (MATERIALS ONLY); concrete flatwork (curb, sidewalk, driveways) (supplying materials only, not doing the site work): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY); drainage work (supplying materials only, not doing the site work): RIPRAP (MATERIALS ONLY)",bid items
 6492-02-001,0,,bid items
 6492-03-001,3,"drainage work: CLEANING AND RESHAPING DITCHES, CLEANING EXISTING CULVERTS; topsoil, sod or landscaping: SEEDING FOR EROSION CONTROL; repair or erosion-control work: TEMPORARY EROSION, SEDIMENTATION, AND ENVIRONMENTAL CONTROLS",bid items
 6492-04-001,3,site clearing / right-of-way preparation: TREE AND BRUSH REMOVAL,bid items
@@ -1319,8 +1319,8 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6493-39-001,3,drainage work: RIPRAP,bid items
 6493-41-001,0,,bid items
 6493-42-001,0,,bid items
-6493-43-001,3,base and subgrade work: FLEXIBLE BASE (MATERIALS ONLY),bid items
-6493-44-001,3,"earthwork (excavation, embankment or backfill): FLOWABLE BACKFILL (MATERIALS ONLY)",bid items
+6493-43-001,2,"base and subgrade work (supplying materials only, not doing the site work): FLEXIBLE BASE (MATERIALS ONLY)",bid items
+6493-44-001,2,"earthwork (excavation, embankment or backfill) (supplying materials only, not doing the site work): FLOWABLE BACKFILL (MATERIALS ONLY)",bid items
 6493-47-001,3,"topsoil, sod or landscaping: LANDSCAPE MAINTENANCE",bid items
 6493-60-001,3,"debris removal: DEBRIS REMOVAL; earthwork (excavation, embankment or backfill): EMBANKMENT, EXCAVATION, EXCAVATION AND BACKFILL FOR STRUCTURES; drainage work: RIPRAP; site clearing / right-of-way preparation: TREE AND BRUSH REMOVAL",bid items
 6493-65-001,3,"topsoil, sod or landscaping: LANDSCAPE MAINTENANCE; right-of-way maintenance: ROADSIDE MOWING",bid items
@@ -1330,7 +1330,7 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6493-82-001,2,right-of-way maintenance: LITTER REMOVAL,bid items
 6493-83-001,2,right-of-way maintenance: LITTER REMOVAL,bid items
 6493-85-001,2,right-of-way maintenance: LITTER REMOVAL,bid items
-6493-90-001,3,"concrete flatwork (curb, sidewalk, driveways): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
+6493-90-001,2,"concrete flatwork (curb, sidewalk, driveways) (supplying materials only, not doing the site work): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
 6493-98-001,0,,project description
 6494-10-001,3,"drainage work: CLEANING EXISTING CULVERTS; debris removal: DEBRIS REMOVAL; repair or erosion-control work: TEMPORARY EROSION, SEDIMENTATION, AND ENVIRONMENTAL CONTROLS",bid items
 6494-15-001,2,right-of-way maintenance: LITTER REMOVAL,bid items
@@ -1339,19 +1339,19 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6494-28-001,0,,bid items
 6494-30-001,0,,bid items
 6494-32-001,0,,bid items
-6494-33-001,3,base and subgrade work: FLEXIBLE BASE (MATERIALS ONLY),bid items
+6494-33-001,2,"base and subgrade work (supplying materials only, not doing the site work): FLEXIBLE BASE (MATERIALS ONLY)",bid items
 6494-34-001,0,,bid items
 6494-36-001,0,,bid items
-6494-37-001,3,drainage work: RIPRAP (MATERIALS ONLY),bid items
+6494-37-001,2,"drainage work (supplying materials only, not doing the site work): RIPRAP (MATERIALS ONLY)",bid items
 6494-38-001,0,,bid items
 6494-39-001,0,,bid items
 6494-44-001,0,,bid items
-6494-45-001,3,"concrete flatwork (curb, sidewalk, driveways): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
+6494-45-001,2,"concrete flatwork (curb, sidewalk, driveways) (supplying materials only, not doing the site work): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
 6494-46-001,0,,bid items
 6494-49-001,0,,bid items
-6494-50-001,3,"concrete flatwork (curb, sidewalk, driveways): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
+6494-50-001,2,"concrete flatwork (curb, sidewalk, driveways) (supplying materials only, not doing the site work): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
 6494-51-001,0,,bid items
-6494-52-001,3,"concrete flatwork (curb, sidewalk, driveways): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
+6494-52-001,2,"concrete flatwork (curb, sidewalk, driveways) (supplying materials only, not doing the site work): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
 6494-54-001,0,,bid items
 6494-55-001,0,,bid items
 6494-56-001,3,drainage work: RIPRAP,bid items
@@ -1360,13 +1360,13 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6494-59-001,2,right-of-way maintenance: LITTER REMOVAL,bid items
 6494-60-001,2,repair or erosion-control work: FULL-DEPTH & SPALL CONCRETE PAVEMENT REPAIR,project description
 6494-61-001,0,,bid items
-6494-62-001,3,drainage work: RIPRAP (MATERIALS ONLY),bid items
-6494-63-001,3,base and subgrade work: FLEXIBLE BASE (MATERIALS ONLY),bid items
+6494-62-001,2,"drainage work (supplying materials only, not doing the site work): RIPRAP (MATERIALS ONLY)",bid items
+6494-63-001,2,"base and subgrade work (supplying materials only, not doing the site work): FLEXIBLE BASE (MATERIALS ONLY)",bid items
 6494-65-001,0,,bid items
 6494-66-001,0,,bid items
 6494-67-001,0,,bid items
 6494-74-001,0,,bid items
-6494-75-001,3,"concrete flatwork (curb, sidewalk, driveways): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
+6494-75-001,2,"concrete flatwork (curb, sidewalk, driveways) (supplying materials only, not doing the site work): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
 6494-76-001,0,,bid items
 6494-77-001,2,repair or erosion-control work: FULL-DEPTH & SPALL CONCRETE PAVEMENT REPAIR,project description
 6494-79-001,2,"right-of-way maintenance: MOWING HIGHWAY RIGHT OF WAY, Mowing Highway Right of Way",project description
@@ -1441,7 +1441,7 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6498-23-001,0,,bid items
 6498-37-001,2,repair or erosion-control work: FLEXIBLE PAVEMENT STRUCTURE REPAIR,bid items
 6498-49-001,0,,bid items
-6498-50-001,3,"base and subgrade work: FLEXIBLE BASE (MATERIALS ONLY); concrete flatwork (curb, sidewalk, driveways): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
+6498-50-001,2,"base and subgrade work (supplying materials only, not doing the site work): FLEXIBLE BASE (MATERIALS ONLY); concrete flatwork (curb, sidewalk, driveways) (supplying materials only, not doing the site work): HOT-MIX COLD-LAID ASPHALT CONCRETE PAVEMENT (MATERIAL ONLY)",bid items
 6498-52-001,3,"concrete flatwork (curb, sidewalk, driveways): CONCRETE CURB, GUTTER, AND COMBINED CURB AND GUTTER; demolition / material removal: REMOVING CONCRETE; drainage work: RIPRAP; fencing: CHAIN LINK FENCE; right-of-way maintenance: CLEANING AND SWEEPING HIGHWAYS; intersection / sidewalk improvements: PEDESTRIAN BARRIER",bid items
 6498-57-001,3,"concrete flatwork (curb, sidewalk, driveways): CONCRETE CURB, GUTTER, AND COMBINED CURB AND GUTTER, FULL-DEPTH REPAIR OF CONCRETE PAVEMENT, SIDEWALKS; earthwork (excavation, embankment or backfill): EXCAVATION AND BACKFILL FOR STRUCTURES, FLOWABLE BACKFILL; drainage work: RIPRAP",bid items
 6498-61-001,3,demolition / material removal: REMOVING CONCRETE; drainage work: RIPRAP,bid items
@@ -1492,7 +1492,7 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6502-17-001,0,,project description
 6502-31-001,0,,bid items
 6502-32-001,0,,bid items
-6502-34-001,3,"earthwork (excavation, embankment or backfill): FLOWABLE BACKFILL (MATERIALS ONLY)",bid items
+6502-34-001,2,"earthwork (excavation, embankment or backfill) (supplying materials only, not doing the site work): FLOWABLE BACKFILL (MATERIALS ONLY)",bid items
 6502-35-001,0,,bid items
 6502-36-001,0,,bid items
 6502-37-001,0,,bid items
@@ -1509,7 +1509,7 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6502-89-001,0,,project description
 6502-90-001,0,,project description
 6502-91-001,0,,project description
-6502-92-001,3,drainage work: RIPRAP (MATERIALS ONLY),bid items
+6502-92-001,2,"drainage work (supplying materials only, not doing the site work): RIPRAP (MATERIALS ONLY)",bid items
 6502-96-001,0,,project description
 6502-97-001,0,,project description
 6502-98-001,0,,project description
@@ -1526,7 +1526,7 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6503-70-001,0,,project description
 6503-78-001,3,"debris removal: Cleaning, sweeping and debris removal on various roadways in N. Harris area of responsibility, SWEEPING AND DEBRIS REMOVAL",project description
 6503-83-001,0,,bid items
-6503-85-001,3,drainage work: RIPRAP (MATERIALS ONLY),bid items
+6503-85-001,2,"drainage work (supplying materials only, not doing the site work): RIPRAP (MATERIALS ONLY)",bid items
 6503-86-001,0,,bid items
 6503-88-001,0,,bid items
 6503-89-001,0,,bid items
@@ -1549,7 +1549,7 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6504-64-001,3,"site clearing / right-of-way preparation: TREE TRIMMING AND BRUSH REMOVAL, Tree and Brush Removal",project description
 6504-67-001,3,"concrete flatwork (curb, sidewalk, driveways): CONCRETE CURB, GUTTER, AND COMBINED CURB AND GUTTER, FULL-DEPTH REPAIR OF CONCRETE PAVEMENT; earthwork (excavation, embankment or backfill): EXCAVATION AND BACKFILL FOR STRUCTURES, FLOWABLE BACKFILL; demolition / material removal: REMOVING CONCRETE",bid items
 6504-89-001,3,"demolition / material removal: REMOVING CONCRETE; concrete flatwork (curb, sidewalk, driveways): SIDEWALKS; intersection / sidewalk improvements: PEDESTRIAN DETECTORS AND VEHICLE LOOP DETECTORS, VEHICLE AND PEDESTRIAN SIGNAL HEADS",bid items
-6504-90-001,3,drainage work: RIPRAP (MATERIALS ONLY),bid items
+6504-90-001,2,"drainage work (supplying materials only, not doing the site work): RIPRAP (MATERIALS ONLY)",bid items
 6504-92-001,0,,bid items
 6504-93-001,0,,bid items
 6504-97-001,2,right-of-way maintenance: LITTER REMOVAL,bid items
@@ -1566,7 +1566,7 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6505-65-001,0,,project description
 6505-66-001,0,,project description
 6505-67-001,0,,project description
-6505-68-001,3,"drainage work: ROCK/RIPRAP, Rock/Riprap  -  WAO (Materials Only)",project description
+6505-68-001,3,"drainage work: ROCK/RIPRAP; drainage work (supplying materials only, not doing the site work): Rock/Riprap  -  WAO (Materials Only)",project description
 6505-69-001,0,,project description
 6505-70-001,0,,project description
 6505-71-001,0,,project description
@@ -1582,7 +1582,7 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6505-81-001,0,,project description
 6505-82-001,0,,project description
 6505-83-001,0,,project description
-6505-84-001,3,"drainage work: ROCK/RIPRAP, Rock/Riprap    -    YAO (Materials Only)",project description
+6505-84-001,3,"drainage work: ROCK/RIPRAP; drainage work (supplying materials only, not doing the site work): Rock/Riprap    -    YAO (Materials Only)",project description
 6505-88-001,0,,project description
 6505-89-001,0,,project description
 6506-03-001,0,,project description
@@ -1625,7 +1625,7 @@ Perryman Dr/ Shark Dr/ Newsom Blvd - City of Palacios; intersection / sidewalk i
 6507-16-001,0,,bid items
 6507-18-001,0,,bid items
 6507-29-001,3,"drainage work: CLEANING AND RESHAPING DITCHES, CLEANING EXISTING CULVERTS; topsoil, sod or landscaping: SEEDING FOR EROSION CONTROL; repair or erosion-control work: TEMPORARY EROSION, SEDIMENTATION, AND ENVIRONMENTAL CONTROLS",bid items
-6507-30-001,3,drainage work: RIPRAP (MATERIALS ONLY),bid items
+6507-30-001,2,"drainage work (supplying materials only, not doing the site work): RIPRAP (MATERIALS ONLY)",bid items
 6507-32-001,0,,bid items
 6507-33-001,0,,project description
 6507-47-001,3,"site clearing / right-of-way preparation: In the Houston County there is a Tree Trimming and Brush Removal Contract if needed., TREE TRIMMING AND BRUSH REMOVAL",project description
