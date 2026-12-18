@@ -290,7 +290,7 @@ function dataTable(rows, columns, { onClick, height, page = 200 } = {}) {
     }).join("")}</tr>`).join("");
     wrap.firstElementChild.innerHTML = `<table class="dt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
     // Phones show each row as a card (see "phone cards" in app.css); each cell carries its column name for that view.
-    wrap.firstElementChild.querySelectorAll("tbody tr").forEach((tr) => [...tr.children].forEach((td, i) => { td.dataset.label = columns[i].label; }));
+    wrap.firstElementChild.querySelectorAll("tbody tr").forEach((tr) => [...tr.children].forEach((td, i) => { td.dataset.k = columns[i].key; }));
     wrap.firstElementChild.querySelectorAll("th").forEach((th) => th.addEventListener("click", () => {
       const k = th.dataset.k;
       if (sortKey === k) asc = !asc; else { sortKey = k; asc = !["score", "money", "num"].includes(columns.find((c) => c.key === k).type) && k !== "date"; }
