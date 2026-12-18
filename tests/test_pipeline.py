@@ -34,6 +34,40 @@ FAKE_USASPENDING = {
 }
 
 
+# SYNTHETIC franchise tax and state vendor records (not real data): comptroller.texas.gov is
+# not reachable from my build environment. They follow the published layouts
+# (data.texas.gov/d/9cir-efmm and comptroller.texas.gov/purchasing/downloads/web_name_doc.txt).
+# Phone numbers use the fictional 555-01xx range.
+FAKE_FRANCHISE = [
+    {"taxpayer_number": "32000000001", "taxpayer_name": "JACKSON EXCAVATION, LLC", "taxpayer_address": "100 TEST RD",
+     "taxpayer_city": "HEMPSTEAD", "taxpayer_state": "TX", "taxpayer_zip": "77445"},
+    {"taxpayer_number": "32000000009", "taxpayer_name": "SOMEONE ELSE NOT IN THE DATA LLC",
+     "taxpayer_address": "1 NOWHERE", "taxpayer_city": "AUSTIN", "taxpayer_state": "TX", "taxpayer_zip": "78701"},
+]
+
+
+def _vendor_row(vid, name, addr, city, zip_, phone, cols=26):
+    row = [vid, name, addr, "", city, "TX", zip_, "", phone, "", "M", "HI", "A", "HARRIS", "DESC", "123456",
+           "", "TEST CONTACT PERSON", "Y", "contact@example.com", "N", "N", "Y", " ", "", "01"][:cols]
+    return ",".join(f'"{x}"' for x in row)
+
+
+FAKE_CMBL = "\n".join([
+    # matched by taxpayer number (franchise tax record) -> phone + address
+    _vendor_row("3200000000100", "JACKSON EXCAVATION LLC", "PO BOX 5", "HEMPSTEAD", "77445", "979-555-0100"),
+    # matched by taxpayer number to a sales tax permit holder
+    _vendor_row("3208202924300", "GOLD ROSE LANDSCAPING LLC", "9 OTHER ST", "HOUSTON", "77045", "(713) 555-0101"),
+    # two different vendors share Diamond R's name with different phones -> can't tell apart, skipped
+    _vendor_row("3200000000200", "DIAMOND R CONTRACTING LLC", "1 A ST", "DALLAS", "75201", "2145550102"),
+    _vendor_row("3200000000300", "DIAMOND R CONTRACTING, LLC", "2 B ST", "EL PASO", "79901", "9155550103"),
+    # sole owner (no legal ending) -> never stored
+    _vendor_row("1234567890100", "TEST SOLE MOWING", "5 HOME LN", "BRYAN", "77808", "9795550104"),
+    # not in the data at all
+    _vendor_row("3200000000400", "UNRELATED VENDOR INC", "3 C ST", "WACO", "76701", "2545550105"),
+]).encode()
+FAKE_HUB = _vendor_row("3200000000500", "BRAZOS PAVING, INC.", "4 D ST", "BRYAN", "77803", "979.555.0106", cols=23).encode()
+
+
 class FakeNet:
     def __init__(self, fail=()):
         self.fail = set(fail)
@@ -47,6 +81,9 @@ class FakeNet:
             return load(f"{key}.json")
         if dataset == settings.SOURCES["tceq_wastewater"]["dataset"]:
             return load("tceq_wastewater.json")
+        if dataset == settings.SOURCES["franchise_tax"]["dataset"]:
+            self.franchise_queries = getattr(self, "franchise_queries", []) + [params["$where"]]
+            return FAKE_FRANCHISE
         return fake_fetch(dataset, params)
 
     def post_json(self, url, body):
@@ -62,6 +99,10 @@ class FakeNet:
         return (FIX / "houston_permits.html").read_text()
 
     def get_bytes(self, url):
+        if url == settings.STATE_VENDOR_FILES["CMBL"]:
+            return FAKE_CMBL
+        if url == settings.STATE_VENDOR_FILES["HUB"]:
+            return FAKE_HUB
         self.downloads = getattr(self, "downloads", []) + [url]
         return (FIX / "houston_plats.xlsx").read_bytes()
 
@@ -350,3 +391,53 @@ def test_source_links_open_readable_pages():
         "https://data.texas.gov/d/7fq8-wig2", "Permit WQ0011545002")
     assert ui.readable_source("https://www.usaspending.gov/award/ABC") == ("https://www.usaspending.gov/award/ABC", "")
     assert ui.readable_source(None) == (None, "")
+
+
+# --- addresses and phones ------------------------------------------------------
+def test_contact_details_added_with_sources(built_db):
+    comp = db.read(built_db, "companies").set_index("company_key")
+    j = comp.loc["JACKSON EXCAVATION"]
+    assert j["address"] == "100 TEST RD, HEMPSTEAD, TX 77445"
+    assert j["address_source"] == build.FRANCHISE_LABEL
+    assert j["phone"] == "(979) 555-0100" and j["phone_source"] == build.VENDOR_LABEL
+    g = comp.loc["GOLD ROSE LANDSCAPING"]
+    assert g["address"] == "14087 AMBROSE ST, HOUSTON, TX 77045" and g["address_source"] == build.SALES_TAX_LABEL
+    assert g["phone"] == "(713) 555-0101"
+    assert comp.loc["BRAZOS PAVING"]["phone"] == "(979) 555-0106"      # from the HUB file, matched by name
+    d = comp.loc["DIAMOND R CONTRACTING"]
+    assert not isinstance(d["phone"], str)                              # ambiguous name match: skipped
+
+
+def test_vendor_file_never_stores_people_details(built_db):
+    v = db.read(built_db, "state_vendors")
+    text = v.to_csv()
+    for private in ("TEST CONTACT PERSON", "contact@example.com", "TEST SOLE MOWING", "1234567890100"):
+        assert private not in text
+    assert "UNRELATED VENDOR" not in text
+    assert set(v.columns) >= {"name", "phone", "address"}
+    assert not {"contact", "email", "gender", "ethnicity", "vid"} & set(v.columns)
+
+
+def test_sole_owner_phone_only_when_setting_allows(monkeypatch):
+    targets = {"keys": {"TEST SOLE MOWING"}, "taxpayers": set()}
+    get = lambda url: FAKE_CMBL if "web_name" in url else FAKE_HUB
+    assert collectors.collect_state_vendors(get, targets)["tables"]["state_vendors"].empty
+    monkeypatch.setattr(settings, "CONTACTS_FOR_REGISTERED_COMPANIES_ONLY", False)
+    df = collectors.collect_state_vendors(get, targets)["tables"]["state_vendors"]
+    assert df["phone"].tolist() == ["(979) 555-0104"] and df["taxpayer_number"].isna().all()
+
+
+def test_franchise_lookup_only_for_companies_without_address(built_db):
+    targets = build.lookup_targets(built_db)
+    assert "JACKSON EXCAVATION" in targets["need_address"]
+    assert "GOLD ROSE LANDSCAPING" not in targets["need_address"]      # already has its permit address
+    assert "32082029243" in targets["taxpayers"]
+
+
+def test_name_variants_and_phone_format():
+    v = collectors.name_variants("Jackson Excavation, LLC")
+    assert {"JACKSON EXCAVATION, LLC", "JACKSON EXCAVATION LLC", "JACKSON EXCAVATION INC."} <= v
+    assert collectors.format_phone("1-713-555-0100 ext 4") == "(713) 555-0100"
+    assert collectors.format_phone("555-0100") is None
+    assert collectors.is_registered_name("Big Creek Construction, Ltd.")
+    assert not collectors.is_registered_name("Servin Mowing")

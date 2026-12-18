@@ -272,7 +272,7 @@ def page_leads():
     st.markdown(f"**{len(view):,} leads**")
     event = table(view, ["name", "lead_type", "county_short", "relevance_level", "sales_score", "rental_score"],
                   height=460, select=True, key="leads")
-    export = view.drop(columns=["company_key", "county_short"]).copy()
+    export = view.drop(columns=["company_key", "county_short", "address_url"], errors="ignore").copy()
     st.download_button("Download these leads (CSV, opens in Excel)", export.to_csv(index=False).encode(),
                        file_name=f"dirt-report-leads-{date.today()}.csv", mime="text/csv")
     open_company(view, event, "leads")
@@ -289,10 +289,11 @@ def company_detail(data, key: str):
     ev["date"] = ev["date"].str[:10]
 
     st.header(c["name"])
-    meta = [x for x in [c.get("trade"), c.get("city"), c.get("address")] if isinstance(x, str) and x and x != "—"]
+    meta = [x for x in [c.get("trade"), c.get("city")] if isinstance(x, str) and x and x != "—"]
     if meta:
         st.markdown(" · ".join(meta))
     st.markdown(f"**Counties:** {c['counties']}")
+    contact_info(c)
 
     m = st.columns(5)
     m[0].metric("Sales score", int(c["sales_score"]))
@@ -322,6 +323,31 @@ def company_detail(data, key: str):
     st.markdown(f"**Public records** {ui.label('fact')}")
     table(ui.readable_sources(ev), ["date", "role", "county", "detail", "amount", "url", "record_no"])
     st.caption("Source opens the public dataset's web page. Search there for the record number to find this entry.")
+
+
+def contact_info(c):
+    """Address and business phone, each with the public record it came from."""
+    def text(field):
+        v = c.get(field)
+        return v if isinstance(v, str) and v.strip() else None
+
+    address, phone = text("address"), text("phone")
+    lines = []
+    if address:
+        page, _ = ui.readable_source(text("address_url"))
+        src = text("address_source") or "public record"
+        src = f"[{src}]({page})" if page else src
+        lines.append(f"**Address:** {address} <span class='dr-note'>· from {src}</span>")
+    if phone:
+        digits = "".join(ch for ch in phone if ch.isdigit())
+        src = text("phone_source") or "public record"
+        page = settings.SOURCES["state_vendors"]["page"]
+        lines.append(f"**Phone:** [{phone}](tel:+1{digits}) <span class='dr-note'>· from [{src}]({page})</span>")
+    if lines:
+        st.markdown("  \n".join(lines) + f"  \n{ui.label('fact')}", unsafe_allow_html=True)
+    else:
+        st.markdown("<span class='dr-note'>No publicly listed business address or phone found yet.</span>",
+                    unsafe_allow_html=True)
 
 
 # =============================================================================
@@ -630,6 +656,12 @@ def page_data():
     st.markdown("Only business information is shown. For businesses registered to an individual owner, only a business "
                 "name that differs from the owner's name is kept; the owner's name, taxpayer number and street address "
                 "are never stored.")
+    st.markdown("**Addresses and phones** come only from public state records: the sales tax permit's business "
+                "location, the franchise tax mailing address, and the state vendor list (CMBL/HUB). "
+                + ("Phones and vendor-list addresses are shown only for registered companies (LLC, Inc., LP, Ltd.), "
+                   "because sole owners often list a personal cell phone or home address. "
+                   if settings.CONTACTS_FOR_REGISTERED_COMPANIES_ONLY else "")
+                + "Contact person names, emails and owner details in those files are never stored.")
     st.subheader("Known limitations")
     st.markdown("""
 - TxDOT data names **prime bidders**, not their subcontractors.

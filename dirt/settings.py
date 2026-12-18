@@ -112,6 +112,23 @@ SOURCES = {
         "what": "Subdivision plats going to the Planning Commission (Houston and its 5-mile ETJ, which reaches into "
                 "Fort Bend, Montgomery and other counties), with developer, lot count and acreage.",
     },
+    "franchise_tax": {
+        "name": "Active Franchise Tax Permit Holders (company addresses)",
+        "agency": "Texas Comptroller of Public Accounts",
+        "dataset": "9cir-efmm",
+        "page": "https://data.texas.gov/d/9cir-efmm",
+        "what": "Registered companies (LLCs, corporations, partnerships) and their mailing address. Used only to add "
+                "an address to companies already found in the sources above.",
+    },
+    "state_vendors": {
+        "name": "Texas State Vendor List (CMBL/HUB, company phones)",
+        "agency": "Texas Comptroller of Public Accounts",
+        "dataset": None,
+        "page": "https://www.comptroller.texas.gov/purchasing/downloads/",
+        "what": "Companies registered to sell to the State of Texas, with their business address and phone. Used only "
+                "to add a phone and address to companies already found in the sources above. Contact person names, "
+                "emails and owner details in this file are never stored.",
+    },
     "houston_permits": {
         "name": "City of Houston Weekly Permits",
         "agency": "City of Houston",
@@ -182,3 +199,17 @@ RENTAL_WEIGHTS = {
     "bidding_now": 10,       # currently holds plans for an open letting
     "recent_permit": 15,     # new site starting: equipment needed for a set period
 }
+
+# ---------------------------------------------------------------------------
+# Company contact details (address and phone)
+# ---------------------------------------------------------------------------
+# Download links for the Comptroller's state vendor files (free, updated nightly).
+STATE_VENDOR_FILES = {
+    "CMBL": "https://comptroller.texas.gov/auto-data/purchasing/web_name.csv",
+    "HUB": "https://comptroller.texas.gov/auto-data/purchasing/hub_name.csv",
+}
+
+# True: phones and vendor-list addresses are shown only for registered companies
+# (LLC, Inc., LP, Ltd. and similar). Sole owners often list a personal cell phone or
+# home address, so they are skipped. Change to False to include them too.
+CONTACTS_FOR_REGISTERED_COMPANIES_ONLY = True
