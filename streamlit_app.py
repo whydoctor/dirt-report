@@ -132,7 +132,7 @@ def page_overview():
                "signs a company may be in the market. Click a company name to open its profile.")
     groups = ui.FEED_GROUPS
     picked = st.pills("Show", groups, selection_mode="multi",
-                      default=["New permits", "New subdivisions", "Contract bids"], label_visibility="collapsed")
+                      default=["New permits", "New subdivisions", "Lowest bids"], label_visibility="collapsed")
     f2, f3, _ = st.columns([2, 2, 4])
     order = f2.selectbox("Sort", ["Newest first", "Highest sales score", "Highest rental score"],
                          label_visibility="collapsed")
