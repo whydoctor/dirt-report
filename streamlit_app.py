@@ -302,27 +302,27 @@ def company_detail(data, key: str):
     m[3].metric("Federal awards (24 mo)", int(c.get("federal_awards_24m", 0) or 0))
     m[4].metric("New permits (12 mo)", int(c.get("recent_permits", 0) or 0))
 
-    a, b = st.columns(2)
-    with a:
-        st.markdown(f"**Why this sales score** {ui.label('inference')}")
-        for r in str(c["sales_reasons"] or "No positive signals").split(" | "):
-            st.markdown(f"- {r}")
-        st.markdown(f"**Why this rental score** {ui.label('inference')}")
-        for r in str(c["rental_reasons"] or "No positive signals").split(" | "):
-            st.markdown(f"- {r}")
-    with b:
-        st.markdown(f"**Why a compact loader may fit** {ui.label('inference')}")
-        if isinstance(c["relevance_reasons"], str) and c["relevance_reasons"]:
-            for r in c["relevance_reasons"].split(" | "):
-                st.markdown(f"- {r}")
-        else:
-            st.markdown("- No loader-related work found in the public records yet.")
-        st.caption("Possible equipment uses based on the documented work — not a confirmed need. "
-                   "Dirt Report has no information about this company's fleet or purchase plans.")
+    cols = st.columns(3)
+    loader = c["relevance_reasons"] if isinstance(c["relevance_reasons"], str) and c["relevance_reasons"] \
+        else "No loader-related work found in the public records yet."
+    for col, title, text in zip(cols, ["Why this sales score", "Why this rental score", "Why a compact loader may fit"],
+                                [c["sales_reasons"], c["rental_reasons"], loader]):
+        with col:
+            st.markdown(f"**{title}** {ui.label('inference')}")
+            st.markdown(reason_list(text), unsafe_allow_html=True)
+    st.caption("Loader fit shows possible equipment uses based on the documented work, not a confirmed need. "
+               "Dirt Report has no information about this company's fleet or purchase plans.")
 
     st.markdown(f"**Public records** {ui.label('fact')}")
     table(ui.readable_sources(ev), ["date", "role", "county", "detail", "amount", "url", "record_no"])
     st.caption("Source opens the public dataset's web page. Search there for the record number to find this entry.")
+
+
+def reason_list(text) -> str:
+    """A tight, small-print bullet list (one HTML block, so the bullets don't get spaced apart)."""
+    import html
+    items = [r for r in str(text or "").split(" | ") if r.strip() and r != "nan"] or ["No positive signals"]
+    return "<ul class='dr-reasons'>" + "".join(f"<li>{html.escape(r)}</li>" for r in items) + "</ul>"
 
 
 def contact_info(c):
