@@ -892,8 +892,9 @@ function seasonStats(type, counties) {
 const monthLabel = (key) => { const [y, m] = key.split("-").map(Number); return `${MONTHS[m - 1]} ${y}`; };
 const lastMonthLabel = (endKey) => { const [y, m] = endKey.split("-").map(Number); return m === 1 ? `Dec ${y - 1}` : `${MONTHS[m - 2]} ${y}`; };
 const fmtAvg = (v) => (v === null ? "" : v >= 10 ? Math.round(v).toLocaleString("en-US") : v.toFixed(1).replace(/\.0$/, ""));
-// Orange shading: how far a month sits above its own normal (index 1 = an ordinary month)
-const heat = (t) => `rgba(238, 134, 61, ${(0.06 + 0.84 * Math.max(0, Math.min(1, t))).toFixed(2)})`;
+// A month is "busy" when it usually runs 15% or more above that record type's normal month, "slow" when 15% or more below.
+const BUSY = 1.15, SLOW = 0.85;
+const outlook = (index) => (index === null ? null : index >= BUSY ? "busy" : index <= SLOW ? "slow" : "normal");
 
 function busySlow(st) {
   const ranked = st.cells.map((c, i) => [i, c.index]).filter(([, v]) => v !== null).sort((a, b) => b[1] - a[1]);
@@ -901,51 +902,66 @@ function busySlow(st) {
   return { busy: name(ranked.slice(0, 2)), slow: name(ranked.slice(-2).reverse()) };
 }
 
+/** Twelve small bars (Jan–Dec) with a dashed line at a normal month. Above-normal bars are orange. */
+function monthBars(st, { mark = [], small = false, value = (c) => c.avg, normal = st.mean } = {}) {
+  const vals = st.cells.map(value);
+  const top = Math.max(normal, ...vals.filter((v) => v !== null)) || 1;
+  const bars = st.cells.map((c, i) => {
+    const v = vals[i];
+    const o = st.covered >= 12 ? outlook(c.index) : null;
+    const tip = c.avg === null ? `${MONTH_NAMES[i]}: no data yet` : `${MONTH_NAMES[i]}: ${c.years.map(([y, n]) => `${n} in ${y}`).join(", ")}`;
+    return `<div class="mb-col${mark.includes(i) ? " next" : ""}" title="${esc(tip)}">
+      <span class="mb-track"><span class="mb-bar ${o || "none"}" style="height:${v === null ? 0 : Math.max(2, Math.round((v / top) * 100))}%"></span></span>
+      <span class="mb-m">${small ? MONTHS[i][0] : MONTHS[i]}</span></div>`;
+  }).join("");
+  return `<div class="mb${small ? " small" : ""}"><div class="mb-plot">${bars}
+    <span class="mb-normal" style="--f:${(normal / top).toFixed(3)}"></span></div></div>`;
+}
+
 function pageSeasons(main) {
   const counties = selectedCounties();
   const stats = SEASON_TYPES.map((t) => ({ t, st: seasonStats(t, counties) })).filter((x) => x.st);
   const enough = (st) => st.covered >= 12;
+  const now = new Date();
+
+  // TxDOT's own schedule for the months ahead (estimates)
+  const set = new Set(counties);
+  const planned = new Map();
+  for (const p of D.txdot_projects) {
+    if (!set.has(p.county) || !blank(p.actual_let_date)) continue;
+    const k = str(p.estimated_let_date).slice(0, 7);
+    if (k) { const a = planned.get(k) || { n: 0, cost: 0 }; a.n++; a.cost += p.estimated_cost || 0; planned.set(k, a); }
+  }
+
   main.appendChild(frag(`
     <h1>Seasonal Timing</h1>
-    <p>When the work usually picks up and slows down, month by month, from the dates already in the public records.</p>
-    <div class="info season-note"><b>How much history is behind this:</b> most sources only go back about 2 years, so each month has
-      just two examples. Treat these as early hints, not a rule. New businesses go back 10 years. Subdivision plats only started
-      showing up a few months ago, so they can't show a pattern yet. The picture gets better every month the daily update runs.</div>
-    <h2>Busy and slow months</h2>
-    <p class="caption">Each number is the average count for that month. Darker orange means busier than normal <i>for that kind of record</i>,
-      so rows can be compared even though their sizes differ. Hover a box (on a computer) to see each year.</p>`));
-  const grid = html(`<div class="season-wrap"><table class="season"><thead><tr><th class="lab">Record type</th>
-    ${MONTHS.map((m) => `<th><span class="long">${m}</span><span class="short">${m[0]}</span></th>`).join("")}</tr></thead><tbody></tbody></table></div>`);
-  const body = grid.querySelector("tbody");
+    <p>Which months usually get busy and which go quiet, from the dates already in the public records.</p>
+    <div class="info season-note"><b>How much history is behind this:</b> most record types only go back about 2 years, so each month has
+      just two examples. Treat these as early hints, not a rule. New businesses go back 10 years. Subdivision plats are too new to show a pattern.</div>
+`));
+
+
+  // One small bar chart per record type
+  main.appendChild(frag(`<h2>Month by month</h2>
+    <p class="caption">Each bar is the average for that month. Orange bars are busier than usual, gray are about normal, dark bars are slower.
+      The dashed line is a normal month. Hover a bar (on a computer) to see each year.</p>`));
+  const charts = html(`<div class="mb-grid"></div>`);
   for (const { t, st } of stats) {
     const ok = enough(st);
-    const maxI = Math.max(...st.cells.map((c) => c.index || 0));
-    const minI = Math.min(...st.cells.filter((c) => c.index !== null).map((c) => c.index));
     const yrs = Math.round(st.covered / 12);
-    const history = ok ? `${yrs} year${yrs === 1 ? "" : "s"} of history` : `${st.covered} months so far`;
-    body.insertAdjacentHTML("beforeend", `<tr class="${ok ? "" : "thin"}"><th class="lab">
-      <span class="record ${t.tag}"><b>${esc(t.name)}</b></span><small>${history}</small></th>
-      ${st.cells.map((c, i) => {
-        if (c.avg === null) return `<td class="none" title="${MONTH_NAMES[i]}: no data yet">·</td>`;
-        const tip = `${MONTH_NAMES[i]}: ${c.years.map(([y, n]) => `${n} in ${y}`).join(", ")}`;
-        const shade = ok && maxI > minI ? heat((c.index - minI) / (maxI - minI)) : "transparent";
-        return `<td style="background:${shade}" title="${esc(tip)}">${fmtAvg(c.avg)}</td>`;
-      }).join("")}</tr>`);
+    const { busy, slow } = ok ? busySlow(st) : {};
+    charts.insertAdjacentHTML("beforeend", `<div class="mb-card${ok ? "" : " thin"}">
+      <div class="mb-title"><span class="record ${t.tag}"><b>${esc(t.name)}</b></span>
+        <small>${ok ? `${yrs} year${yrs === 1 ? "" : "s"} of history` : `Only ${st.covered} months so far: too new to tell`}</small></div>
+      ${monthBars(st)}
+      <p class="mb-sum">${ok ? `Busiest in <b>${busy}</b>. Slowest in <b>${slow}</b>.${t.why ? " " + esc(t.why) : ""}` : "Check back after a full year of records."}</p>
+    </div>`);
   }
-  main.appendChild(grid);
-  main.appendChild(html(`<div class="season-key"><span>Slower</span><i style="background:linear-gradient(90deg, ${heat(0)}, ${heat(0.5)}, ${heat(1)})"></i><span>Busier</span>
-    <span class="sep">Gray rows: not enough history yet</span></div>`));
+  main.appendChild(charts);
 
-  // Plain-words summary for the rows with enough history
-  const notes = stats.filter(({ st }) => enough(st)).map(({ t, st }) => {
-    const { busy, slow } = busySlow(st);
-    return `<li><b>${esc(t.name)}:</b> busiest in ${busy}, slowest in ${slow}. ${t.why ? esc(t.why) + " " : ""}<span class="muted">${esc(t.what)}, ${monthLabel(st.startKey)}–${lastMonthLabel(st.endKey)}.</span></li>`;
-  });
-  main.appendChild(frag(`<h3 class="season-h3">What stands out</h3><ul class="prose season-list">${notes.join("")}</ul>`));
-
-  // By county
-  main.appendChild(frag(`<h2>By county</h2><p class="caption">Total records in each month for one record type, across the whole look-back period.
-    Darker orange means more records. Counties with none are left out.</p>`));
+  // By county: one row per county with its own small chart
+  main.appendChild(frag(`<h2>By county</h2><p class="caption">Each county's own busy and slow months for one record type, busiest county first.
+    Counties with no records are left out.</p>`));
   const countyBox = document.createElement("div");
   const drawCounty = () => {
     countyBox.innerHTML = "";
@@ -953,40 +969,30 @@ function pageSeasons(main) {
     const per = counties.map((c) => ({ c, st: seasonStats(t, [c]) })).filter((x) => x.st && x.st.total > 0)
       .sort((a, b) => b.st.total - a.st.total);
     if (!per.length) { countyBox.appendChild(html(`<p class="caption">No ${esc(t.name.toLowerCase())} in the chosen counties.</p>`)); return; }
-    const max = Math.max(...per.flatMap((x) => x.st.cells.map((c) => c.total)));
     const st0 = per[0].st;
     countyBox.appendChild(html(`<p class="count">${esc(t.what)}, ${monthLabel(st0.startKey)}–${lastMonthLabel(st0.endKey)}</p>`));
-    const g = html(`<div class="season-wrap"><table class="season county"><thead><tr><th class="lab">County</th>
-      ${MONTHS.map((m) => `<th><span class="long">${m}</span><span class="short">${m[0]}</span></th>`).join("")}<th class="tot">Total</th></tr></thead><tbody></tbody></table></div>`);
-    const b = g.querySelector("tbody");
+    const list = html(`<div class="cty-list"></div>`);
     for (const { c, st } of per) {
-      b.insertAdjacentHTML("beforeend", `<tr><th class="lab">${esc(c)}</th>${st.cells.map((x, i) => x.avg === null
-        ? `<td class="none" title="${MONTH_NAMES[i]}: no data yet">·</td>`
-        : `<td style="background:${x.total ? heat(x.total / max) : "transparent"}" title="${esc(`${c}, ${MONTH_NAMES[i]}: ${x.years.map(([y, n]) => `${n} in ${y}`).join(", ")}`)}">${x.total || ""}</td>`).join("")}
-        <td class="tot">${fmtInt(st.total)}</td></tr>`);
+      const ok = enough(st) && st.total >= 12; // too few records to call a pattern
+      const { busy } = ok ? busySlow(st) : {};
+      list.insertAdjacentHTML("beforeend", `<div class="cty-row"><div class="cty-name">${esc(c)}<small>${fmtInt(st.total)} records</small></div>
+        ${monthBars(st, { small: true })}
+        <div class="cty-busy">${ok ? `Busiest: ${busy.replace(" and ", ", ")}` : '<span class="muted">Too few records to tell</span>'}</div></div>`);
     }
-    countyBox.appendChild(g);
+    countyBox.appendChild(list);
   };
   main.appendChild(pills(SEASON_TYPES.map((x) => x.name), [S.seasonType], (v) => { S.seasonType = v[0]; drawCounty(); }, { multi: false }));
   main.appendChild(countyBox);
   drawCounty();
 
   // Coming up: TxDOT's own letting schedule (estimates) for the next 12 months
-  const set = new Set(counties);
-  const now = new Date();
   const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() + i, 1); return ym(d.getFullYear(), d.getMonth()); });
-  const ahead = new Map(months.map((k) => [k, { n: 0, cost: 0 }]));
-  for (const p of D.txdot_projects) {
-    if (!set.has(p.county) || !blank(p.actual_let_date)) continue;
-    const k = str(p.estimated_let_date).slice(0, 7);
-    if (ahead.has(k)) { const a = ahead.get(k); a.n++; a.cost += p.estimated_cost || 0; }
-  }
-  const top = Math.max(1, ...[...ahead.values()].map((a) => a.n));
+  const top = Math.max(1, ...months.map((k) => (planned.get(k) || { n: 0 }).n));
   main.appendChild(frag(`<h2>Coming up: TxDOT lettings</h2>
     <p class="caption">Not history: this is TxDOT's own schedule of projects it plans to open for bids in the next 12 months.
       Dates are estimates and often slip a month or two. Hover a bar (on a computer) for the estimated dollar total.</p>
     <div class="ahead">${months.map((k) => {
-      const a = ahead.get(k); const [y, m] = k.split("-").map(Number);
+      const a = planned.get(k) || { n: 0, cost: 0 }; const [y, m] = k.split("-").map(Number);
       return `<div class="col" title="${esc(`${MONTH_NAMES[m - 1]} ${y}: ${a.n} projects, about ${money(a.cost)} estimated`)}">
         <span class="track"><span class="n">${a.n || ""}</span><span class="bar" style="height:${Math.round((a.n / top) * 85)}%"></span></span>
         <span class="m">${MONTHS[m - 1]}${m === 1 || k === months[0] ? `<small>${y}</small>` : ""}</span></div>`;
