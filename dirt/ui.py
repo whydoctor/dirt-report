@@ -98,12 +98,6 @@ def short_counties(text) -> str:
     return parts[0] if len(parts) == 1 else f"{parts[0]} +{len(parts) - 1}"
 
 
-def last_updated(data) -> str:
-    runs = data.get("source_runs", pd.DataFrame())
-    ok = runs[runs["status"] == "ok"] if not runs.empty else runs
-    return (ok["run_at"].max() + " UTC") if not ok.empty else "never"
-
-
 def money(x) -> str:
     if x is None or pd.isna(x):
         return "—"
