@@ -834,16 +834,17 @@ function pageData(main) {
 
 // ---------------------------------------------------------------------------
 // Busy Months: which months are usually busy or slow, from the dates already in the data.
-// Each record type looks back only as far as its source reliably goes (see SEASON_TYPES).
+// TxDOT, permits and federal contracts count every record saved since tracking began (Dec 2024), so each
+// month adds history. New businesses use the last 10 years; plats start at their first whole month.
 // ---------------------------------------------------------------------------
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SEASON_TYPES = [
-  { name: "TxDOT lettings", tag: "bid", months: 24, what: "TxDOT projects opened for bids (let) in these counties",
+  { name: "TxDOT lettings", since: "2024-12", tag: "bid", what: "TxDOT projects opened for bids (let) in these counties",
     rows: () => D.txdot_let_projects.map((r) => ({ date: r.let_date, county: r.county })) },
-  { name: "New permits", tag: "permit", months: 24, what: "TCEQ stormwater, wastewater and concrete plant permits granted",
+  { name: "New permits", since: "2024-12", tag: "permit", what: "TCEQ stormwater, wastewater and concrete plant permits granted",
     rows: () => D.evidence.filter((e) => ["tceq_industrial", "tceq_wastewater", "tceq_concrete"].includes(e.source)) },
-  { name: "Federal contracts", tag: "contract", months: 24, what: "Federal construction and landscaping contracts that started",
+  { name: "Federal contracts", since: "2024-12", tag: "contract", what: "Federal construction and landscaping contracts that started",
     why: "September is the end of the federal budget year, when agencies rush to spend.",
     rows: () => D.evidence.filter((e) => e.source === "usaspending") },
   { name: "New businesses", tag: "", months: 120, what: "Loader-heavy businesses that got their state sales tax permit",
@@ -860,7 +861,9 @@ function seasonStats(type, counties) {
   const endKey = ym(now.getFullYear(), now.getMonth()); // this month is not finished, so it is left out
   const rows = type.rows().filter((r) => set.has(r.county) && str(r.date).length >= 7);
   let startKey;
-  if (type.months) {
+  if (type.since) { // the daily update keeps every record it has ever seen, so this history grows each month
+    startKey = type.since;
+  } else if (type.months) {
     const d = new Date(now.getFullYear(), now.getMonth() - type.months, 1);
     startKey = ym(d.getFullYear(), d.getMonth());
   } else { // no fixed look-back: start at the first whole month the source has
