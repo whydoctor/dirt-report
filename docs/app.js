@@ -391,12 +391,12 @@ function companyDetail(root, key, inDialog = false) {
     ${metrics([["TxDOT wins (24 mo)", fmtInt(c.txdot_wins_24m || 0)], ["TxDOT bids (24 mo)", fmtInt(c.txdot_bids_24m || 0)],
       ["Federal awards (24 mo)", fmtInt(c.federal_awards_24m || 0)], ["New permits (12 mo)", fmtInt(c.recent_permits || 0)]])}
     <div class="cols-2">
-      <div><b>What they've been up to</b> ${label("derived")}${activityList(c)}</div>
-      <div><b>Why a compact loader may fit</b> ${label("inference")}${reasonList(loader)}</div>
+      <div><b>What they've been up to</b>${activityList(c)}</div>
+      <div><b>Why a compact loader may fit</b>${reasonList(loader)}</div>
     </div>
     <p class="caption">Loader fit shows possible equipment uses based on the documented work, not a confirmed need.
       Dirt Report has no information about this company's fleet or purchase plans.</p>
-    <p style="margin:1.5rem 0 0.5rem"><b>Public records</b> ${label("fact")}</p>`));
+    <p style="margin:1.5rem 0 0.5rem"><b>Public records</b></p>`));
   root.appendChild(dataTable(ev.map((e) => ({ ...e, role: e.role })), cols("date", "role", "county", { key: "detail", label: "Details" }, "amount", "url", "record_no")));
   root.appendChild(html(`<p class="caption">Source opens the public dataset's web page. Search there for the record number to find this entry.</p>`));
 }
