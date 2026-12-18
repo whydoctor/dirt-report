@@ -233,3 +233,51 @@ details.expander summary { cursor: pointer; font-weight: 600; }
 
 /* darken the free OpenStreetMap tiles to match the theme */
 .leaflet-tile-pane .dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.3); }
+
+/* ---- seasonal timing page ---- */
+.season-note { margin: 16px 0 6px; font-size: 13px; line-height: 1.5; }
+.season-wrap { border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; background: #272727; }
+table.season { border-collapse: separate; border-spacing: 2px; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+table.season th { color: #AFAFAF; font-weight: 500; padding: 8px 4px 6px; text-align: center; }
+table.season th.lab { text-align: left; padding: 8px 10px; white-space: nowrap; min-width: 150px; }
+table.season tbody th.lab { color: var(--text); font-weight: 600; }
+table.season tbody th.lab small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; margin-top: 3px; }
+table.season td { text-align: center; padding: 10px 2px; border-radius: 3px; color: var(--text); min-width: 38px; cursor: default; }
+table.season td.none { color: #5A5A5A; }
+table.season tr.thin td { color: #8A8A8A; background: repeating-linear-gradient(135deg, #2C2C2C 0 4px, #303030 4px 8px) !important; }
+table.season.county td { padding: 7px 2px; }
+table.season.county tbody th.lab { font-weight: 500; padding: 4px 10px; }
+table.season .tot { color: var(--muted); text-align: right; padding-right: 10px; }
+table.season th .short { display: none; }
+.season-key { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; margin: 10px 0 0; flex-wrap: wrap; }
+.season-key i { display: inline-block; width: 120px; height: 10px; border-radius: 3px; }
+.season-key .sep { margin-left: 14px; }
+.season-h3 { margin-top: 24px; }
+.season-list { padding-left: 1.1rem; color: #C8C8C8; }
+.season-list .muted { color: var(--muted); font-size: 13px; }
+.ahead { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 220px; border: 1px solid var(--line);
+  border-radius: 6px; background: #272727; padding: 14px 12px 8px; }
+.ahead .col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; }
+.ahead .track { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.ahead .bar { width: 70%; max-width: 38px; background: var(--orange); border-radius: 4px 4px 0 0; min-height: 0; }
+.ahead .n { font-size: 12px; color: var(--text); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.ahead .m { font-size: 12px; color: #AFAFAF; margin-top: 6px; text-align: center; line-height: 1.2; height: 30px; }
+.ahead .m small { display: block; color: var(--muted); font-size: 10px; }
+@media (max-width: 640px) {
+  table.season { border-spacing: 1px; font-size: 10px; table-layout: fixed; }
+  table.season th { padding: 6px 0 4px; }
+  table.season th.lab { width: 84px; }
+  table.season.county th.lab { width: 80px; font-size: 10.5px; }
+  table.season .tot { width: 30px; padding-right: 4px; }
+  table.season tbody th.lab small { font-size: 10px; }
+  table.season th .long { display: none; }
+  table.season th .short { display: inline; }
+  table.season th.lab { min-width: 0; padding: 6px 4px; font-size: 11px; white-space: normal; overflow: hidden; }
+  table.season tbody th.lab .record { white-space: normal; }
+  table.season tbody th.lab .record b { font-size: 10px; padding: 2px 4px; line-height: 1.3; }
+  table.season td { min-width: 0; padding: 8px 0; letter-spacing: -0.3px; }
+  table.season.county td { padding: 6px 0; }
+  .ahead { gap: 3px; padding: 12px 6px 6px; height: 200px; }
+  .ahead .n, .ahead .m { font-size: 10px; }
+  .ahead .bar { width: 80%; }
+}

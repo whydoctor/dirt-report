@@ -485,6 +485,7 @@ const S = { // page settings kept while you move around
   leadTypes: ["Project activity", "New business"], rankBy: "Best sales leads", fit: ["High", "Medium"], search: "",
   companySearch: "", company: null,
   layer: "TxDOT projects", timing: ["Upcoming", "Let"], projFit: ["High", "Medium"], hasContact: true,
+  seasonType: "TxDOT lettings",
 };
 
 function pageOverview(main) {
@@ -832,10 +833,173 @@ function pageData(main) {
 }
 
 // ---------------------------------------------------------------------------
+// Seasonal Timing: which months are usually busy or slow, from the dates already in the data.
+// Each record type looks back only as far as its source reliably goes (see SEASON_TYPES).
+// ---------------------------------------------------------------------------
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const SEASON_TYPES = [
+  { name: "TxDOT lettings", tag: "bid", months: 24, what: "TxDOT projects opened for bids (let) in these counties",
+    rows: () => D.txdot_let_projects.map((r) => ({ date: r.let_date, county: r.county })) },
+  { name: "New permits", tag: "permit", months: 24, what: "TCEQ stormwater, wastewater and concrete plant permits granted",
+    rows: () => D.evidence.filter((e) => ["tceq_industrial", "tceq_wastewater", "tceq_concrete"].includes(e.source)) },
+  { name: "Federal contracts", tag: "contract", months: 24, what: "Federal construction and landscaping contracts that started",
+    why: "September is the end of the federal budget year, when agencies rush to spend.",
+    rows: () => D.evidence.filter((e) => e.source === "usaspending") },
+  { name: "New businesses", tag: "", months: 120, what: "Loader-heavy businesses that got their state sales tax permit",
+    rows: () => D.evidence.filter((e) => e.source === "comptroller") },
+  { name: "Subdivision plats", tag: "subdivision", months: null, what: "Houston-area subdivision plats submitted",
+    rows: () => D.evidence.filter((e) => e.source === "houston_plats") },
+];
+const ym = (y, m) => `${y}-${String(m + 1).padStart(2, "0")}`;
+
+/** Counts by month for one record type. Uses whole months only, ending with last month. */
+function seasonStats(type, counties) {
+  const set = new Set(counties);
+  const now = new Date();
+  const endKey = ym(now.getFullYear(), now.getMonth()); // this month is not finished, so it is left out
+  const rows = type.rows().filter((r) => set.has(r.county) && str(r.date).length >= 7);
+  let startKey;
+  if (type.months) {
+    const d = new Date(now.getFullYear(), now.getMonth() - type.months, 1);
+    startKey = ym(d.getFullYear(), d.getMonth());
+  } else { // no fixed look-back: start at the first whole month the source has
+    const all = type.rows().map((r) => str(r.date).slice(0, 7)).filter(Boolean).sort();
+    if (!all.length) return null;
+    const [y, m] = all[0].split("-").map(Number);
+    startKey = ym(y, m); // first month is usually partial, so skip it
+  }
+  const byMonth = new Map(); // "2025-03" -> count
+  for (const r of rows) {
+    const k = str(r.date).slice(0, 7);
+    if (k >= startKey && k < endKey) byMonth.set(k, (byMonth.get(k) || 0) + 1);
+  }
+  const cells = MONTHS.map(() => ({ years: [], total: 0 }));
+  let [y, m] = startKey.split("-").map(Number); m -= 1;
+  let covered = 0;
+  while (ym(y, m) < endKey) {
+    const n = byMonth.get(ym(y, m)) || 0;
+    cells[m].years.push([y, n]); cells[m].total += n; covered++;
+    m++; if (m === 12) { m = 0; y++; }
+  }
+  cells.forEach((c) => { c.avg = c.years.length ? c.total / c.years.length : null; });
+  const avgs = cells.map((c) => c.avg).filter((v) => v !== null);
+  const mean = avgs.reduce((a, b) => a + b, 0) / (avgs.length || 1);
+  cells.forEach((c) => { c.index = c.avg === null || !mean ? null : c.avg / mean; });
+  return { cells, covered, mean, total: [...byMonth.values()].reduce((a, b) => a + b, 0), startKey, endKey, byMonth };
+}
+
+const monthLabel = (key) => { const [y, m] = key.split("-").map(Number); return `${MONTHS[m - 1]} ${y}`; };
+const lastMonthLabel = (endKey) => { const [y, m] = endKey.split("-").map(Number); return m === 1 ? `Dec ${y - 1}` : `${MONTHS[m - 2]} ${y}`; };
+const fmtAvg = (v) => (v === null ? "" : v >= 10 ? Math.round(v).toLocaleString("en-US") : v.toFixed(1).replace(/\.0$/, ""));
+// Orange shading: how far a month sits above its own normal (index 1 = an ordinary month)
+const heat = (t) => `rgba(238, 134, 61, ${(0.06 + 0.84 * Math.max(0, Math.min(1, t))).toFixed(2)})`;
+
+function busySlow(st) {
+  const ranked = st.cells.map((c, i) => [i, c.index]).filter(([, v]) => v !== null).sort((a, b) => b[1] - a[1]);
+  const name = (list) => list.map(([i]) => MONTH_NAMES[i]).join(" and ");
+  return { busy: name(ranked.slice(0, 2)), slow: name(ranked.slice(-2).reverse()) };
+}
+
+function pageSeasons(main) {
+  const counties = selectedCounties();
+  const stats = SEASON_TYPES.map((t) => ({ t, st: seasonStats(t, counties) })).filter((x) => x.st);
+  const enough = (st) => st.covered >= 12;
+  main.appendChild(frag(`
+    <h1>Seasonal Timing</h1>
+    <p>When the work usually picks up and slows down, month by month, from the dates already in the public records.</p>
+    <div class="info season-note"><b>How much history is behind this:</b> most sources only go back about 2 years, so each month has
+      just two examples. Treat these as early hints, not a rule. New businesses go back 10 years. Subdivision plats only started
+      showing up a few months ago, so they can't show a pattern yet. The picture gets better every month the daily update runs.</div>
+    <h2>Busy and slow months</h2>
+    <p class="caption">Each number is the average count for that month. Darker orange means busier than normal <i>for that kind of record</i>,
+      so rows can be compared even though their sizes differ. Hover a box (on a computer) to see each year.</p>`));
+  const grid = html(`<div class="season-wrap"><table class="season"><thead><tr><th class="lab">Record type</th>
+    ${MONTHS.map((m) => `<th><span class="long">${m}</span><span class="short">${m[0]}</span></th>`).join("")}</tr></thead><tbody></tbody></table></div>`);
+  const body = grid.querySelector("tbody");
+  for (const { t, st } of stats) {
+    const ok = enough(st);
+    const maxI = Math.max(...st.cells.map((c) => c.index || 0));
+    const minI = Math.min(...st.cells.filter((c) => c.index !== null).map((c) => c.index));
+    const yrs = Math.round(st.covered / 12);
+    const history = ok ? `${yrs} year${yrs === 1 ? "" : "s"} of history` : `${st.covered} months so far`;
+    body.insertAdjacentHTML("beforeend", `<tr class="${ok ? "" : "thin"}"><th class="lab">
+      <span class="record ${t.tag}"><b>${esc(t.name)}</b></span><small>${history}</small></th>
+      ${st.cells.map((c, i) => {
+        if (c.avg === null) return `<td class="none" title="${MONTH_NAMES[i]}: no data yet">·</td>`;
+        const tip = `${MONTH_NAMES[i]}: ${c.years.map(([y, n]) => `${n} in ${y}`).join(", ")}`;
+        const shade = ok && maxI > minI ? heat((c.index - minI) / (maxI - minI)) : "transparent";
+        return `<td style="background:${shade}" title="${esc(tip)}">${fmtAvg(c.avg)}</td>`;
+      }).join("")}</tr>`);
+  }
+  main.appendChild(grid);
+  main.appendChild(html(`<div class="season-key"><span>Slower</span><i style="background:linear-gradient(90deg, ${heat(0)}, ${heat(0.5)}, ${heat(1)})"></i><span>Busier</span>
+    <span class="sep">Gray rows: not enough history yet</span></div>`));
+
+  // Plain-words summary for the rows with enough history
+  const notes = stats.filter(({ st }) => enough(st)).map(({ t, st }) => {
+    const { busy, slow } = busySlow(st);
+    return `<li><b>${esc(t.name)}:</b> busiest in ${busy}, slowest in ${slow}. ${t.why ? esc(t.why) + " " : ""}<span class="muted">${esc(t.what)}, ${monthLabel(st.startKey)}–${lastMonthLabel(st.endKey)}.</span></li>`;
+  });
+  main.appendChild(frag(`<h3 class="season-h3">What stands out</h3><ul class="prose season-list">${notes.join("")}</ul>`));
+
+  // By county
+  main.appendChild(frag(`<h2>By county</h2><p class="caption">Total records in each month for one record type, across the whole look-back period.
+    Darker orange means more records. Counties with none are left out.</p>`));
+  const countyBox = document.createElement("div");
+  const drawCounty = () => {
+    countyBox.innerHTML = "";
+    const t = SEASON_TYPES.find((x) => x.name === S.seasonType) || SEASON_TYPES[0];
+    const per = counties.map((c) => ({ c, st: seasonStats(t, [c]) })).filter((x) => x.st && x.st.total > 0)
+      .sort((a, b) => b.st.total - a.st.total);
+    if (!per.length) { countyBox.appendChild(html(`<p class="caption">No ${esc(t.name.toLowerCase())} in the chosen counties.</p>`)); return; }
+    const max = Math.max(...per.flatMap((x) => x.st.cells.map((c) => c.total)));
+    const st0 = per[0].st;
+    countyBox.appendChild(html(`<p class="count">${esc(t.what)}, ${monthLabel(st0.startKey)}–${lastMonthLabel(st0.endKey)}</p>`));
+    const g = html(`<div class="season-wrap"><table class="season county"><thead><tr><th class="lab">County</th>
+      ${MONTHS.map((m) => `<th><span class="long">${m}</span><span class="short">${m[0]}</span></th>`).join("")}<th class="tot">Total</th></tr></thead><tbody></tbody></table></div>`);
+    const b = g.querySelector("tbody");
+    for (const { c, st } of per) {
+      b.insertAdjacentHTML("beforeend", `<tr><th class="lab">${esc(c)}</th>${st.cells.map((x, i) => x.avg === null
+        ? `<td class="none" title="${MONTH_NAMES[i]}: no data yet">·</td>`
+        : `<td style="background:${x.total ? heat(x.total / max) : "transparent"}" title="${esc(`${c}, ${MONTH_NAMES[i]}: ${x.years.map(([y, n]) => `${n} in ${y}`).join(", ")}`)}">${x.total || ""}</td>`).join("")}
+        <td class="tot">${fmtInt(st.total)}</td></tr>`);
+    }
+    countyBox.appendChild(g);
+  };
+  main.appendChild(pills(SEASON_TYPES.map((x) => x.name), [S.seasonType], (v) => { S.seasonType = v[0]; drawCounty(); }, { multi: false }));
+  main.appendChild(countyBox);
+  drawCounty();
+
+  // Coming up: TxDOT's own letting schedule (estimates) for the next 12 months
+  const set = new Set(counties);
+  const now = new Date();
+  const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() + i, 1); return ym(d.getFullYear(), d.getMonth()); });
+  const ahead = new Map(months.map((k) => [k, { n: 0, cost: 0 }]));
+  for (const p of D.txdot_projects) {
+    if (!set.has(p.county) || !blank(p.actual_let_date)) continue;
+    const k = str(p.estimated_let_date).slice(0, 7);
+    if (ahead.has(k)) { const a = ahead.get(k); a.n++; a.cost += p.estimated_cost || 0; }
+  }
+  const top = Math.max(1, ...[...ahead.values()].map((a) => a.n));
+  main.appendChild(frag(`<h2>Coming up: TxDOT lettings</h2>
+    <p class="caption">Not history: this is TxDOT's own schedule of projects it plans to open for bids in the next 12 months.
+      Dates are estimates and often slip a month or two. Hover a bar (on a computer) for the estimated dollar total.</p>
+    <div class="ahead">${months.map((k) => {
+      const a = ahead.get(k); const [y, m] = k.split("-").map(Number);
+      return `<div class="col" title="${esc(`${MONTH_NAMES[m - 1]} ${y}: ${a.n} projects, about ${money(a.cost)} estimated`)}">
+        <span class="track"><span class="n">${a.n || ""}</span><span class="bar" style="height:${Math.round((a.n / top) * 85)}%"></span></span>
+        <span class="m">${MONTHS[m - 1]}${m === 1 || k === months[0] ? `<small>${y}</small>` : ""}</span></div>`;
+    }).join("")}</div>`));
+  main.appendChild(frag(disclaimer()));
+}
+
+// ---------------------------------------------------------------------------
 // Navigation
 // ---------------------------------------------------------------------------
 const PAGES = { "": ["overview", pageOverview], "leads-by-county": ["leads-by-county", pageCounty], "leads-search": ["leads-search", pageLeads],
-  companies: ["companies", pageCompanies], "projects-map": ["projects-map", pageProjects], data: ["data", pageData] };
+  companies: ["companies", pageCompanies], "projects-map": ["projects-map", pageProjects],
+  "seasonal-timing": ["seasonal-timing", pageSeasons], data: ["data", pageData] };
 
 function route() {
   const path = location.hash.replace(/^#\/?/, "");
