@@ -202,6 +202,13 @@ details.expander summary { cursor: pointer; font-weight: 600; }
 .dialog-close { position: sticky; top: 0; float: right; background: var(--surface); border: 1px solid #4A4A4A; border-radius: 5px;
   color: var(--text); font-size: 13px; min-width: 32px; min-height: 32px; cursor: pointer; margin: -4px -8px 0 0; z-index: 2; }
 .dialog-close:hover { border-color: #797979; }
+/* company profile header: name, trade line, then Address / Phone / Counties */
+.profile-sub { margin: 2px 0 14px; color: var(--muted); font-size: 14px; }
+.profile-facts { display: grid; grid-template-columns: 84px 1fr; gap: 6px 14px; margin: 0 0 8px; font-size: 14px; }
+.profile-facts dt { color: var(--muted); }
+.profile-facts dd { margin: 0; overflow-wrap: anywhere; }
+.profile-source { margin: 0 0 18px; color: var(--muted); font-size: 12px; }
+.profile-source .badge { margin-right: 4px; }
 .dialog h2.title { margin-top: 0; font-size: 23px; overflow-wrap: anywhere; }
 .dialog .metric { background: var(--bg); }
 .dialog .table-wrap { background: var(--bg); }
