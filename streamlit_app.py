@@ -130,9 +130,9 @@ def page_overview():
     st.subheader("Recent public records")
     st.caption("New permits, subdivision plats, contract wins and bids tied to a named company — "
                "signs a company may be in the market. Click a company name to open its profile.")
-    groups = ["New permits", "New subdivisions", "Contract wins & bids", "Bidding now"]
+    groups = ui.FEED_GROUPS
     picked = st.pills("Show", groups, selection_mode="multi",
-                      default=["New permits", "New subdivisions", "Contract wins & bids"], label_visibility="collapsed")
+                      default=["New permits", "New subdivisions", "Contract bids"], label_visibility="collapsed")
     f2, f3, _ = st.columns([2, 2, 4])
     order = f2.selectbox("Sort", ["Newest first", "Highest sales score", "Highest rental score"],
                          label_visibility="collapsed")
@@ -140,13 +140,12 @@ def page_overview():
                         label_visibility="collapsed")
     ev = data["evidence"].copy()
     ev = ev[ev["county"].isin(counties)]
-    ev["group"] = ev["source"].map(ui.RECORD_GROUPS)
     # open lettings are current activity: show them as today, bid due date stays in the details
     ev.loc[ev["source"] == "txdot_planholders", "date"] = today.isoformat()
     start = (today - timedelta(days=days)).isoformat()
     # plan holders are dated by their bid due date (future) — include open lettings
     in_window = (ev["date"].fillna("") >= start) & (ev["date"].fillna("") <= today.isoformat())
-    feed = ev[in_window & ev["group"].isin(picked or groups)]
+    feed = ev[in_window & ui.in_record_groups(ev, picked or groups)]
     scores = comp.set_index("company_key")[["sales_score", "rental_score", "relevance_level"]]
     feed = feed.join(scores, on="company_key", how="inner")
     feed = feed[feed["relevance_level"].isin(["High", "Medium"])]

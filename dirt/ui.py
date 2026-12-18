@@ -19,10 +19,11 @@ LEAD_TYPES = {
                         "utilities, concrete…) with no project records yet. Useful for prospecting by trade.",
 }
 
-# Groups used by the "Recent public records" feed
+# Groups used by the "Recent public records" feed. "Contract bids" holds every bid and federal
+# contract; "Lowest bids" holds only TxDOT low bidders and federal contracts (awards already won).
 RECORD_GROUPS = {
-    "txdot_bids": "Contract wins & bids",
-    "usaspending": "Contract wins & bids",
+    "txdot_bids": "Contract bids",
+    "usaspending": "Contract bids",
     "txdot_planholders": "Bidding now",
     "tceq_industrial": "New permits",
     "tceq_wastewater": "New permits",
@@ -30,6 +31,17 @@ RECORD_GROUPS = {
     "comptroller": "New businesses",
     "houston_plats": "New subdivisions",
 }
+FEED_GROUPS = ["New permits", "New subdivisions", "Contract bids", "Lowest bids", "Bidding now"]
+
+
+def in_record_groups(ev: pd.DataFrame, picked: list[str]) -> pd.Series:
+    """True for evidence rows that belong to any of the picked feed groups."""
+    mask = ev["source"].map(RECORD_GROUPS).isin(picked)
+    if "Lowest bids" in picked:
+        won = ev["won"].astype(str).str.strip().str.lower().isin(["1", "1.0", "true"])
+        mask |= ((ev["source"] == "txdot_bids") & won) | (ev["source"] == "usaspending")
+    return mask
+
 
 SOURCE_LABELS = {k: v["name"] for k, v in settings.SOURCES.items()}
 
