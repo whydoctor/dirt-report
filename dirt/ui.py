@@ -125,6 +125,8 @@ CSS = """
 .block-container {padding-top: 2rem; max-width: 1300px;}
 [data-testid="stMetricValue"] {font-size: 1.8rem;}
 .dr-note {color: #9CA3AF; font-size: 0.85rem;}
+ul.dr-reasons {margin: 0 0 0.25rem 0; padding-left: 1.1rem; font-size: 0.85rem; line-height: 1.35;}
+ul.dr-reasons li {margin: 0 0 0.15rem 0; padding: 0;}
 h1, h1 span {color: #F97316 !important;}
 /* Page titles: Impact, with Anton (a free look-alike) for devices that don't have Impact */
 h1, h1 span {font-family: Impact, Anton, "Arial Narrow", sans-serif !important;
