@@ -115,8 +115,7 @@ def page_overview():
     today = date.today()
 
     st.title("Dirt Report")
-    st.markdown("Compact-loader prospects in Southeast Texas, built from public records. "
-                f"<span class='dr-note'>Last updated {ui.last_updated(data)}</span>", unsafe_allow_html=True)
+    st.markdown("Compact-loader prospects in Southeast Texas, built from public records.")
 
     proj = data["txdot_projects"]
     proj = proj[proj["county"].isin(counties)] if not proj.empty else proj
