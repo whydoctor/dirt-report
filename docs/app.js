@@ -176,8 +176,6 @@ async function loadAll() {
     if (blank(c.trade)) c.trade = "—";
     c.county_short = shortCounties(c.counties);
   }
-  const ok = D.source_runs.filter((r) => r.status === "ok").map((r) => r.run_at).sort();
-  D.updated = ok.length ? ok[ok.length - 1].slice(0, 16) + " UTC" : "";
 }
 
 function companiesIn(counties) {
@@ -414,13 +412,13 @@ function projectDetail(root, ccsj) {
 }
 
 // ---------------------------------------------------------------------------
-// Map (Leaflet, dark CARTO base map)
+// Map (Leaflet). OpenStreetMap's free tiles need no key; app.css darkens them to match the theme.
 // ---------------------------------------------------------------------------
 function makeMap(el, points, { color, tooltip, onClick }) {
   const map = L.map(el, { scrollWheelZoom: false, preferCanvas: true });
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    subdomains: "abcd", maxZoom: 19,
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 19, className: "dark-tiles",
   }).addTo(map);
   const latlngs = [];
   for (const p of points) {
@@ -457,7 +455,7 @@ function pageOverview(main) {
   const upcoming = proj.filter((p) => blank(p.actual_let_date) && str(p.estimated_let_date) >= today);
   main.appendChild(frag(`
     <h1>Dirt Report</h1>
-    <p>Compact-loader prospects in Southeast Texas, built from public records.${D.updated ? ` <span class="dr-note">Last updated ${esc(D.updated)}</span>` : ""}</p>
+    <p>Compact-loader prospects in Southeast Texas, built from public records.</p>
     ${metrics([["Companies identified", fmtInt(comp.length)], ["With project activity", fmtInt(comp.filter((c) => c.lead_type === "Project activity").length)],
       ["New businesses (12 mo)", fmtInt(comp.filter((c) => c.lead_type === "New business").length)], ["Upcoming TxDOT projects", fmtInt(upcoming.length)]])}
     <h2>Recent public records</h2>
