@@ -1082,7 +1082,7 @@ ccsj,county,vendor_name,company_key,rank,won,bid_amount,let_date,source_url,last
 0912-72-848,Harris,"RAGLE CONSTRUCTION, INC.",RAGLE CONSTRUCTION,1,1,4064176.4,2026-10-07,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-72-848,2026-12-18,2026-12-16
 0912-72-848,Harris,"SOUTHERN ROAD & BRIDGE, LLC",SOUTHERN ROAD AND BRIDGE,3,0,5823633.5,2026-10-07,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-72-848,2026-12-18,2026-12-16
 0912-72-848,Harris,STRUCTURAL INTEGRITY GROUP LLC,STRUCTURAL INTEGRITY GROUP,4,0,5830165.5,2026-10-07,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-72-848,2026-12-18,2026-12-16
-0912-73-222,Galveston,"THOMA-SEA MARINE CONSTRUCTORS, LLC",THOMA SEA MARINE CONSTRUCTORS,1,1,72369054.0,2025-07-02,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-73-222,2026-12-18,2026-12-16
+0912-73-222,Galveston,"THOMA-SEA MARINE CONSTRUCTORS, LLC",THOMA SEA MARINE CONSTRUCTORS,1,1,79906625.0,2026-05-06,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-73-222,2026-12-18,2026-12-16
 0912-73-224,Galveston,"ENVIRONMENTAL ALLIES, INC.",ENVIRONMENTAL ALLIES,2,0,2827418.0,2025-12-02,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-73-224,2026-12-18,2026-12-16
 0912-73-224,Galveston,"MC2 CIVIL, LLC",MC2 CIVIL,3,0,2991125.5,2025-12-02,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-73-224,2026-12-18,2026-12-16
 0912-73-224,Galveston,"ROMAN EMPERORS ROAD, LLC",ROMAN EMPERORS ROAD,4,0,3594518.0,2025-12-02,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=0912-73-224,2026-12-18,2026-12-16
@@ -1820,6 +1820,8 @@ ccsj,county,vendor_name,company_key,rank,won,bid_amount,let_date,source_url,last
 6463-30-001,Montgomery,"DOMINION ENGINEERING MANAGEMENT SERVICES (DEMS), LLC",DOMINION ENGINEERING MANAGEMENT SERVICES DEMS,1,1,845281.18,2024-12-04,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6463-30-001,2026-12-18,2026-12-16
 6463-30-001,Montgomery,MBN ENTERPRISES LLC,MBN ENTERPRISES,4,0,1355324.8,2024-12-04,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6463-30-001,2026-12-18,2026-12-16
 6463-30-001,Montgomery,"YELLOWSTONE LANDSCAPE - CENTRAL, INC.",YELLOWSTONE LANDSCAPE CENTRAL,3,0,1254779.37,2024-12-04,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6463-30-001,2026-12-18,2026-12-16
+6464-60-001,Robertson,"ORTEGA'S LAWN AND LANDSCAPING, LLC",ORTEGA S LAWN AND LANDSCAPING,2,0,245750.0,2026-12-15,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6464-60-001,2026-12-18,2026-12-18
+6464-60-001,Robertson,TRADERS INN LLC,TRADERS INN,1,1,224500.0,2026-12-15,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6464-60-001,2026-12-18,2026-12-18
 6465-08-001,Montgomery,"CORNERSTONE PAVING AND CONSTRUCTION, L.L.C.",CORNERSTONE PAVING AND CONSTRUCTION,3,0,269747.35,2025-04-15,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6465-08-001,2026-12-18,2026-12-16
 6465-08-001,Montgomery,"ELITE KINGS CONSTRUCTION, LLC",ELITE KINGS CONSTRUCTION,1,1,160976.09,2025-04-15,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6465-08-001,2026-12-18,2026-12-16
 6465-08-001,Montgomery,"FORDE CONSTRUCTION COMPANY, INC.",FORDE CONSTRUCTION,2,0,249844.4,2025-04-15,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6465-08-001,2026-12-18,2026-12-16
@@ -2193,7 +2195,7 @@ ccsj,county,vendor_name,company_key,rank,won,bid_amount,let_date,source_url,last
 6479-09-001,Brazoria,STRUCTURAL INTEGRITY GROUP LLC,STRUCTURAL INTEGRITY GROUP,2,0,307657.0,2025-04-15,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-09-001,2026-12-18,2026-12-16
 6479-11-001,Burleson,ALLIES LAND CLEARING,ALLIES LAND CLEARING,4,0,503000.0,2025-02-11,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-18,2026-12-16
 6479-11-001,Burleson,ArborTrue LLC,ARBORTRUE,3,0,469160.0,2025-04-08,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-18,2026-12-16
-6479-11-001,Burleson,"ICOS MANAGEMENT, LLC",ICOS MANAGEMENT,1,1,410528.0,2025-02-11,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-18,2026-12-16
+6479-11-001,Burleson,"ICOS MANAGEMENT, LLC",ICOS MANAGEMENT,1,1,428730.0,2025-04-08,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-18,2026-12-16
 6479-11-001,Burleson,NO EGO INC.,NO EGO,3,0,500550.0,2025-02-11,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-18,2026-12-16
 6479-11-001,Burleson,"RHINO EQUITY, LLC",RHINO EQUITY,2,0,454100.0,2025-02-11,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-18,2026-12-16
 6479-11-001,Burleson,S FOWLER SERVICES LLC,S FOWLER SERVICES,5,0,521935.0,2025-02-11,https://data.texas.gov/resource/de7b-7dna.json?controlling_project_id_ccsj=6479-11-001,2026-12-18,2026-12-16
