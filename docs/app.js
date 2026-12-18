@@ -135,9 +135,29 @@ function metrics(items) {
 }
 
 function disclaimer() {
-  return `<p class="disclaimer">Dirt Report is an independent project using public government records. Scores rank leads worth
+  return `<p class="disclaimer">Dirt Report is an independent project using public government records. Rankings point to leads worth
     investigating; a permit, bid or contract is evidence of activity, <b>not</b> proof that a company will buy or rent equipment.
     Not affiliated with any dealer or manufacturer.</p>`;
+}
+
+// Turns the score notes ("+10 submitted 58 TxDOT bid(s)") into plain facts ("Submitted 58 TxDOT bids").
+// Point values, loader-relevance lines and scoring opinions are left out; the scores themselves stay hidden.
+function activityList(c) {
+  const out = [];
+  const seen = new Set();
+  for (const raw of [...str(c.sales_reasons).split(" | "), ...str(c.rental_reasons).split(" | ")]) {
+    let t = raw.trim().replace(/^[+-]?\d+(\.\d+)?\s+/, "").replace(/\s*\(×[^)]*\)$/, "");
+    if (!t || t === "nan" || /loader relevance$/.test(t) || /^very new business/.test(t) || /one-off work suits renting/.test(t)) continue;
+    let m;
+    if ((m = t.match(/^activity (\d+) days? ago$/))) t = m[1] === "0" ? "Latest public record is from today" : `Latest public record ${m[1]} day${m[1] === "1" ? "" : "s"} ago`;
+    else if ((m = t.match(/^new business \(permit (\d+) days? ago\)$/))) t = `Registered as a new business ${m[1]} days ago`;
+    else if (/^new permitted site in the last/.test(t)) t = t.replace(/^new permitted site/, "new permit or subdivision plat").replace(/\s*\(.*\)$/, "");
+    t = t.replace(/(\d+) ([A-Za-z]+(?: [A-Za-z]+)?)\(s\)/g, (_, n, w) => `${n} ${w}${n === "1" ? "" : "s"}`)
+      .replace(/ in (\d+) months/, " in the last $1 months").replace(/≤(\d+) working days/, "$1 working days or less");
+    t = t.charAt(0).toUpperCase() + t.slice(1);
+    if (!seen.has(t.toLowerCase())) { seen.add(t.toLowerCase()); out.push(t); }
+  }
+  return `<ul class="dr-reasons">${(out.length ? out : ["No recent public activity found yet"]).map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`;
 }
 
 function reasonList(text) {
@@ -368,11 +388,10 @@ function companyDetail(root, key, inDialog = false) {
     ${meta.length ? `<p style="margin:0.2rem 0">${esc(meta.join(" · "))}</p>` : ""}
     <p style="margin:0.4rem 0"><b>Counties:</b> ${esc(c.counties)}</p>
     ${contactInfo(c)}
-    ${metrics([["Sales score", fmtInt(c.sales_score)], ["Rental score", fmtInt(c.rental_score)], ["TxDOT wins (24 mo)", fmtInt(c.txdot_wins_24m || 0)],
+    ${metrics([["TxDOT wins (24 mo)", fmtInt(c.txdot_wins_24m || 0)], ["TxDOT bids (24 mo)", fmtInt(c.txdot_bids_24m || 0)],
       ["Federal awards (24 mo)", fmtInt(c.federal_awards_24m || 0)], ["New permits (12 mo)", fmtInt(c.recent_permits || 0)]])}
-    <div class="cols-3">
-      <div><b>Why this sales score</b> ${label("inference")}${reasonList(c.sales_reasons)}</div>
-      <div><b>Why this rental score</b> ${label("inference")}${reasonList(c.rental_reasons)}</div>
+    <div class="cols-2">
+      <div><b>What they've been up to</b> ${label("derived")}${activityList(c)}</div>
       <div><b>Why a compact loader may fit</b> ${label("inference")}${reasonList(loader)}</div>
     </div>
     <p class="caption">Loader fit shows possible equipment uses based on the documented work, not a confirmed need.
@@ -419,7 +438,7 @@ function projectDetail(root, ccsj) {
   }
   people = uniqueBy(people, (r) => r.company_key).map((r) => ({ ...r, sales_score: D.companyByKey.get(r.company_key)?.sales_score ?? null }));
   root.appendChild(html(`<p class="caption">Click a company to see its profile.</p>`));
-  root.appendChild(dataTable(people, cols("name", "role", { key: "amount", label: "Bid" }, "sales_score"), { onClick: (r) => openCompany(r.company_key) }));
+  root.appendChild(dataTable(people, cols("name", "role", { key: "amount", label: "Bid" }), { onClick: (r) => openCompany(r.company_key) }));
 }
 
 // ---------------------------------------------------------------------------
@@ -452,7 +471,7 @@ function makeMap(el, points, { color, tooltip, onClick }) {
 const S = { // page settings kept while you move around
   feedGroups: ["New permits", "New subdivisions", "Lowest bids"], feedOrder: "Newest first", feedDays: 90,
   county: "Harris",
-  leadTypes: ["Project activity", "New business"], rankBy: "Sales score", fit: ["High", "Medium"], minScore: 20, search: "",
+  leadTypes: ["Project activity", "New business"], rankBy: "Best sales leads", fit: ["High", "Medium"], search: "",
   companySearch: "", company: null,
   layer: "TxDOT projects", timing: ["Upcoming", "Let"], projFit: ["High", "Medium"], hasContact: true,
 };
@@ -497,15 +516,14 @@ function pageOverview(main) {
       const more = counts.get(e.company_key) - 1;
       return { ...e, role: e.role + (more > 0 ? ` (+${more} more)` : "") };
     });
-    const sortCols = { "Highest sales score": ["sales_score", "date"], "Highest rental score": ["rental_score", "date"], "Newest first": ["date", "sales_score"] }[S.feedOrder];
+    const sortCols = { "Best sales leads first": ["sales_score", "date"], "Best rental leads first": ["rental_score", "date"], "Newest first": ["date", "sales_score"] }[S.feedOrder];
     feed = sortDesc(feed, sortCols);
-    const scoreCol = S.feedOrder === "Highest rental score" ? "rental_score" : "sales_score";
     feedBox.appendChild(html(`<p class="count">${fmtInt(feed.length)} companies with new records</p>`));
-    feedBox.appendChild(dataTable(feed, cols("date", "name", "role", "county", scoreCol), { height: 420, onClick: (r) => openCompany(r.company_key) }));
+    feedBox.appendChild(dataTable(feed, cols("date", "name", "role", "county"), { height: 420, onClick: (r) => openCompany(r.company_key) }));
   };
   main.appendChild(pills(FEED_GROUPS, S.feedGroups, (v) => { S.feedGroups = v; drawFeed(); }));
   const row = html(`<div class="row"></div>`);
-  row.appendChild(select("", ["Newest first", "Highest sales score", "Highest rental score"], S.feedOrder, (v) => { S.feedOrder = v; drawFeed(); }));
+  row.appendChild(select("", ["Newest first", "Best sales leads first", "Best rental leads first"], S.feedOrder, (v) => { S.feedOrder = v; drawFeed(); }));
   row.appendChild(select("", [30, 60, 90, 180], S.feedDays, (v) => { S.feedDays = Number(v); drawFeed(); }, (d) => `Last ${d} days`));
   main.appendChild(row);
   main.appendChild(feedBox);
@@ -515,13 +533,13 @@ function pageOverview(main) {
     new companies often need their first machines. Newest first.</p>`));
   const nb = sortDesc(comp.filter((c) => c.lead_type === "New business"), ["permit_date", "sales_score"]).slice(0, 50)
     .map((c) => ({ ...c, permit_date: str(c.permit_date).slice(0, 10) }));
-  main.appendChild(dataTable(nb, cols({ key: "permit_date", label: "Registered", nowrap: true }, "name", "trade", "county_short", "sales_score"),
+  main.appendChild(dataTable(nb, cols({ key: "permit_date", label: "Registered", nowrap: true }, "name", "trade", "county_short"),
     { height: 380, onClick: (r) => openCompany(r.company_key) }));
 
   main.appendChild(html("<hr>"));
   const two = html(`<div class="cols-2"><div><h3>Top sales leads</h3></div><div><h3>Top rental leads</h3></div></div>`);
-  two.children[0].appendChild(dataTable(sortDesc(comp, ["sales_score"]).slice(0, 10), cols("name", "county_short", "sales_score"), { onClick: (r) => openCompany(r.company_key) }));
-  two.children[1].appendChild(dataTable(sortDesc(comp, ["rental_score"]).slice(0, 10), cols("name", "county_short", "rental_score"), { onClick: (r) => openCompany(r.company_key) }));
+  two.children[0].appendChild(dataTable(sortDesc(comp, ["sales_score"]).slice(0, 10), cols("name", "county_short"), { onClick: (r) => openCompany(r.company_key) }));
+  two.children[1].appendChild(dataTable(sortDesc(comp, ["rental_score"]).slice(0, 10), cols("name", "county_short"), { onClick: (r) => openCompany(r.company_key) }));
   main.appendChild(two);
   main.appendChild(frag(disclaimer()));
 }
@@ -542,8 +560,8 @@ function pageCounty(main) {
   main.appendChild(dataTable(recent, cols("date", "name", "role", "detail"), { height: 380, onClick: (r) => openCompany(r.company_key) }));
 
   const two = html(`<div class="cols-2" style="margin-top:2rem"><div><h3>Top sales leads</h3></div><div><h3>Top rental leads</h3></div></div>`);
-  two.children[0].appendChild(dataTable(sortDesc(comp, ["sales_score"]).slice(0, 12), cols("name", "sales_score"), { onClick: (r) => openCompany(r.company_key) }));
-  two.children[1].appendChild(dataTable(sortDesc(comp, ["rental_score"]).slice(0, 12), cols("name", "rental_score"), { onClick: (r) => openCompany(r.company_key) }));
+  two.children[0].appendChild(dataTable(sortDesc(comp, ["sales_score"]).slice(0, 12), cols("name", "relevance_level"), { onClick: (r) => openCompany(r.company_key) }));
+  two.children[1].appendChild(dataTable(sortDesc(comp, ["rental_score"]).slice(0, 12), cols("name", "relevance_level"), { onClick: (r) => openCompany(r.company_key) }));
   main.appendChild(two);
   const proj = D.txdot_projects.filter((p) => p.county === county);
   const sp = D.site_permits.filter((p) => p.county === county);
@@ -555,19 +573,19 @@ function pageCounty(main) {
 function pageLeads(main) {
   const comp = companiesIn(selectedCounties());
   main.appendChild(frag(`<h1>Leads Search</h1>
-    <p>${label("inference").replace('class="badge', 'class="badge first')} Scores and loader fit are calculated from public records to help you prioritize.
-      Select a lead to see exactly why it scored the way it did.</p>
+    <p>${label("inference").replace('class="badge', 'class="badge first')} Leads are ranked from public records (wins, bids, permits, how recent
+      and how close the work is to compact-loader work), best first. Select a lead to see what the company has been up to.</p>
     <p style="margin-bottom:0"><b>Which companies to include</b></p>`));
   const results = document.createElement("div");
   const draw = () => {
     results.innerHTML = "";
     const types = S.leadTypes.length ? S.leadTypes : Object.keys(LEAD_TYPES);
-    const sortCol = S.rankBy === "Sales score" ? "sales_score" : "rental_score";
+    const sortCol = S.rankBy === "Best sales leads" ? "sales_score" : "rental_score";
     const q = S.search.trim().toLowerCase();
-    const view = sortDesc(comp.filter((c) => types.includes(c.lead_type) && S.fit.includes(c.relevance_level) && (c[sortCol] ?? 0) >= S.minScore
+    const view = sortDesc(comp.filter((c) => types.includes(c.lead_type) && S.fit.includes(c.relevance_level)
       && (!q || str(c.name).toLowerCase().includes(q))), [sortCol]);
     results.appendChild(html(`<p class="count">${fmtInt(view.length)} leads</p>`));
-    results.appendChild(dataTable(view, cols("name", "lead_type", "county_short", "relevance_level", "sales_score", "rental_score"),
+    results.appendChild(dataTable(view, cols("name", "lead_type", "county_short", "relevance_level"),
       { height: 460, onClick: (r) => openCompany(r.company_key) }));
     const btn = html(`<button class="btn" type="button" style="margin-top:0.75rem">Download these leads (CSV, opens in Excel)</button>`);
     btn.addEventListener("click", () => {
@@ -584,7 +602,7 @@ function pageLeads(main) {
   main.appendChild(pills(Object.keys(LEAD_TYPES), S.leadTypes, (v) => { S.leadTypes = v; draw(); }));
   main.appendChild(html(`<ul class="lead-types">${Object.entries(LEAD_TYPES).map(([k, v]) => `<li><b>${esc(k)}</b> — ${esc(v)}</li>`).join("")}</ul>`));
   const row = html(`<div class="row"></div>`);
-  const rank = html(`<div class="field"><span>Rank by</span><div class="row" style="margin:0;gap:1rem">${["Sales score", "Rental score"].map((o) =>
+  const rank = html(`<div class="field"><span>Rank by</span><div class="row" style="margin:0;gap:1rem">${["Best sales leads", "Best rental leads"].map((o) =>
     `<label class="toggle"><input type="radio" name="rank" value="${o}"${S.rankBy === o ? " checked" : ""}>${o}</label>`).join("")}</div></div>`);
   rank.querySelectorAll("input").forEach((i) => i.addEventListener("change", () => { S.rankBy = i.value; draw(); }));
   row.appendChild(rank);
@@ -592,9 +610,6 @@ function pageLeads(main) {
   fitField.appendChild(pills(["High", "Medium", "Low", "None"], S.fit, (v) => { S.fit = v; draw(); }));
   fitField.lastElementChild.style.margin = "0";
   row.appendChild(fitField);
-  const min = html(`<label class="field"><span>Min score</span><input type="number" min="0" max="100" step="5" value="${S.minScore}" style="width:6rem"></label>`);
-  min.querySelector("input").addEventListener("input", (e) => { S.minScore = Number(e.target.value) || 0; draw(); });
-  row.appendChild(min);
   main.appendChild(row);
   const search = html(`<label class="field" style="margin-bottom:0.5rem"><span>Search company name</span><input type="search" placeholder="e.g. excavation, landscaping…" value="${esc(S.search)}" style="max-width:520px"></label>`);
   search.querySelector("input").addEventListener("input", (e) => { S.search = e.target.value; draw(); });
@@ -738,7 +753,7 @@ function permittedSites(root, counties) {
       tooltip: (s) => `<b>${esc(s.name)}</b><br>${esc(s.site_name || "—")}<br>${esc(s.kind)} · ${esc(s.date || "—")}`,
       onClick: (s) => openCompany(s.company_key) });
   }
-  root.appendChild(dataTable(sites, cols("date", "name", { key: "site_name", label: "Site" }, { key: "kind", label: "Permit" }, "sales_score"),
+  root.appendChild(dataTable(sites, cols("date", "name", { key: "site_name", label: "Site" }, { key: "kind", label: "Permit" }),
     { height: 380, onClick: (s) => openCompany(s.company_key) }));
   root.appendChild(frag(disclaimer()));
 }
@@ -783,8 +798,8 @@ function pageData(main) {
         descriptions, permit types and registered trades are matched against rules for work where skid-steers and compact
         track loaders are commonly used. Companies whose names point to specialty trades (traffic control, signs, electrical,
         steel) are capped at Low, because they bid on earthwork projects without doing the earthwork.</li>
-      <li><b>Scores</b> ${label("inference")}. Separate 0–100 sales and rental scores. Activity (wins, bids, recency, counties) counts
-        fully only for High loader fit and is scaled down otherwise. Every point is explained on the company profile.
+      <li><b>Ranking</b> ${label("inference")}. Behind the scenes each company gets a sales and a rental score from its activity
+        (wins, bids, recency, counties) and loader fit. The scores aren't shown; they only decide which leads appear first.
         Weights are in <code>dirt/settings.py</code>.</li>
     </ul>
     <h2>Privacy</h2>
