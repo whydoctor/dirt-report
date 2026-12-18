@@ -712,23 +712,28 @@ def collect_franchise_tax(fetch, targets: dict, batch: int = 12) -> dict:
 
 
 # Column positions in the Comptroller's vendor files (same for web_name.csv and hub_name.csv;
-# layout: comptroller.texas.gov/purchasing/downloads/web_name_doc.txt). Only these columns are
-# ever read: contact person, email, gender and ethnicity columns are skipped on purpose.
+# checked against the live files on 2026-12-18). Only these columns are ever read: the
+# contact person and email columns are skipped on purpose.
 VENDOR_COLS = {0: "vid", 1: "name", 2: "addr1", 3: "addr2", 4: "city", 5: "state", 6: "zip", 8: "phone"}
 
 
 def parse_vendor_file(content: bytes) -> pd.DataFrame:
+    """Read a vendor file. Its header row is one column shorter than its data rows, so the
+    columns are taken by position (they are the same in both files), not by header name."""
+    import csv
     import io
-    df = pd.read_csv(io.BytesIO(content), header=None, dtype=str, keep_default_na=False, encoding="latin-1",
-                     on_bad_lines="skip", skipinitialspace=True)
-    if df.shape[1] < 14:
-        raise RuntimeError(f"State vendor file layout changed: {df.shape[1]} columns")
-    df = df[list(VENDOR_COLS)].rename(columns=VENDOR_COLS)
-    df = df.apply(lambda col: col.str.strip())
-    df = df[df["vid"].str[:11].str.isdigit()]   # drops a header row, if there is one
-    if df.empty:
+    reader = csv.reader(io.StringIO(content.decode("latin-1")))
+    rows = []
+    for r in reader:
+        if len(r) < 14:
+            continue
+        vid = r[0].strip()
+        if not vid[:11].isdigit():   # header row
+            continue
+        rows.append({name: r[i].strip() for i, name in VENDOR_COLS.items()})
+    if not rows:
         raise RuntimeError("State vendor file had no vendor rows (format may have changed).")
-    return df
+    return pd.DataFrame(rows, columns=list(VENDOR_COLS.values()))
 
 
 def collect_state_vendors(get_bytes, targets: dict) -> dict:
