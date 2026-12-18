@@ -59,7 +59,7 @@ const RECORD_GROUPS = {
   comptroller: "New businesses", houston_plats: "New subdivisions",
 };
 const FEED_GROUPS = ["New permits", "New subdivisions", "Contract bids", "Lowest bids", "Bidding now"];
-const FIT_COLORS = { High: "#F97316", Medium: "#FDBA74", Low: "#6B7280", None: "#6B7280" };
+const FIT_COLORS = { High: "#EE863D", Medium: "#F0A573", Low: "#6B7280", None: "#6B7280" };
 
 const TABLES = ["companies", "evidence", "company_counties", "txdot_projects", "txdot_let_projects", "project_relevance",
   "txdot_bids", "txdot_planholders", "tceq_industrial", "tceq_wastewater", "site_permits", "source_runs"];
@@ -215,9 +215,19 @@ function renderCountyFilter() {
 // ---------------------------------------------------------------------------
 // Tables: sortable, click a row to open it, long lists show in pages of 200
 // ---------------------------------------------------------------------------
-function scoreCell(v) {
+function scoreCell(v, rental = false) {
   const n = blank(v) ? 0 : Math.max(0, Math.min(100, v));
-  return `<div class="score"><span class="bar"><i style="width:${n}%"></i></span><span class="n">${blank(v) ? "" : Math.round(v)}</span></div>`;
+  return `<div class="score${rental ? " rental" : ""}"><span class="bar"><i style="width:${n}%"></i></span><span class="n">${blank(v) ? "" : Math.round(v)}</span></div>`;
+}
+
+// Record column: a colored tag for the kind of record, with "+N more" in small type (looks only)
+function recordTag(v) {
+  if (blank(v)) return "";
+  const m = String(v).match(/^(.*?)\s*\(\+(\d+) more\)$/);
+  const text = m ? m[1] : String(v);
+  const t = text.toLowerCase();
+  const kind = t.includes("subdivision") ? "subdivision" : /bid/.test(t) ? "bid" : t.includes("contract") ? "contract" : t.includes("permit") ? "permit" : "";
+  return `<span class="record${kind ? " " + kind : ""}"><b>${esc(text)}</b>${m ? `<small>+${m[2]} more</small>` : ""}</span>`;
 }
 
 const COL = {
@@ -229,7 +239,7 @@ const COL = {
   sales_score: { label: "Sales", type: "score" },
   rental_score: { label: "Rental", type: "score" },
   date: { label: "Date", nowrap: true },
-  role: { label: "Record" },
+  role: { label: "Record", type: "record" },
   detail: { label: "Details", type: "clip" },
   trade: { label: "Trade" },
   url: { label: "Source", type: "link" },
@@ -250,7 +260,8 @@ function dataTable(rows, columns, { onClick, height, page = 200 } = {}) {
     const head = columns.map((c) => `<th data-k="${c.key}" class="${["score", "money", "num"].includes(c.type) ? "num" : ""}"${c.width ? ` style="width:${c.width}"` : ""}>${esc(c.label)}${sortKey === c.key ? `<span class="arrow">${asc ? "↑" : "↓"}</span>` : ""}</th>`).join("");
     const body = list.slice(0, shown).map((r, i) => `<tr data-i="${i}"${onClick ? ' class="clickable"' : ""}>${columns.map((c) => {
       const v = r[c.key];
-      if (c.type === "score") return `<td>${scoreCell(v)}</td>`;
+      if (c.type === "score") return `<td>${scoreCell(v, c.key === "rental_score")}</td>`;
+      if (c.type === "record") return `<td>${recordTag(v)}</td>`;
       if (c.type === "money") return `<td class="num">${fmtMoney(v)}</td>`;
       if (c.type === "num") return `<td class="num">${blank(v) ? "" : fmtInt(v)}</td>`;
       if (c.type === "link") return `<td>${v ? `<a href="${esc(v)}" target="_blank" rel="noopener">Open</a>` : ""}</td>`;
@@ -424,7 +435,7 @@ function makeMap(el, points, { color, tooltip, onClick }) {
   for (const p of points) {
     const ll = [p.latitude, p.longitude];
     latlngs.push(ll);
-    L.circleMarker(ll, { radius: 6, color: "#111315", weight: 1, fillColor: color(p), fillOpacity: 0.9 })
+    L.circleMarker(ll, { radius: 6, color: "#151515", weight: 1, fillColor: color(p), fillOpacity: 0.9 })
       .bindTooltip(tooltip(p), { className: "dr-tip", direction: "top" })
       .on("click", () => onClick(p))
       .addTo(map);
