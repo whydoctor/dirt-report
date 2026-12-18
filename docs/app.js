@@ -364,20 +364,25 @@ const openProject = (ccsj) => openDialog((body) => projectDetail(body, ccsj));
 // ---------------------------------------------------------------------------
 // Company profile
 // ---------------------------------------------------------------------------
-function contactInfo(c) {
-  const lines = [];
+// Top of the profile: address, phone and counties in one tidy list, with where the address and phone came from underneath.
+function profileFacts(c) {
+  const rows = [];
+  const sources = [];
   if (!blank(c.address)) {
+    rows.push(["Address", esc(c.address)]);
     const [page] = readableSource(c.address_url);
-    const src = str(c.address_source) || "public record";
-    lines.push(`<b>Address:</b> ${esc(c.address)} <span class="dr-note">· from ${page ? `<a href="${esc(page)}" target="_blank" rel="noopener">${esc(src)}</a>` : esc(src)}</span>`);
+    const src = esc(str(c.address_source) || "public record");
+    sources.push(page ? `<a href="${esc(page)}" target="_blank" rel="noopener">${src}</a>` : src);
   }
   if (!blank(c.phone)) {
     const digits = str(c.phone).replace(/\D/g, "");
-    const src = str(c.phone_source) || "public record";
-    lines.push(`<b>Phone:</b> <a href="tel:+1${digits}">${esc(c.phone)}</a> <span class="dr-note">· from <a href="${SOURCES.state_vendors.page}" target="_blank" rel="noopener">${esc(src)}</a></span>`);
+    rows.push(["Phone", `<a href="tel:+1${digits}">${esc(c.phone)}</a>`]);
+    sources.push(`<a href="${SOURCES.state_vendors.page}" target="_blank" rel="noopener">${esc(str(c.phone_source) || "public record")}</a>`);
   }
-  if (!lines.length) return `<p class="dr-note">No publicly listed business address or phone found yet.</p>`;
-  return `<p style="line-height:1.8">${lines.join("<br>")}<br>${label("fact").replace('class="badge', 'class="badge first')}</p>`;
+  if (!rows.length) rows.push(["Contact", '<span class="dr-note">No publicly listed business address or phone found yet.</span>']);
+  if (!blank(c.counties)) rows.push(["Counties", esc(c.counties)]);
+  return `<dl class="profile-facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
+    ${sources.length ? `<p class="profile-source">${label("fact").replace('class="badge', 'class="badge first')} ${sources.length > 1 ? "Address and phone" : rows[0][0]} from ${sources.join(" and ")}</p>` : ""}`;
 }
 
 function companyDetail(root, key, inDialog = false) {
@@ -391,10 +396,9 @@ function companyDetail(root, key, inDialog = false) {
   const loader = !blank(c.relevance_reasons) ? c.relevance_reasons : "No loader-related work found in the public records yet.";
   root.appendChild(frag(`
     ${inDialog ? '<p class="dr-note" style="margin:0 0 0.5rem">Company profile</p>' : ""}
-    <h2 class="title" style="margin-top:0">${esc(c.name)}</h2>
-    ${meta.length ? `<p style="margin:0.2rem 0">${esc(meta.join(" · "))}</p>` : ""}
-    <p style="margin:0.4rem 0"><b>Counties:</b> ${esc(c.counties)}</p>
-    ${contactInfo(c)}
+    <h2 class="title" style="margin:0">${esc(c.name)}</h2>
+    ${meta.length ? `<p class="profile-sub">${esc(meta.join(" · "))}</p>` : ""}
+    ${profileFacts(c)}
     ${metrics([["TxDOT wins (24 mo)", fmtInt(c.txdot_wins_24m || 0)], ["TxDOT bids (24 mo)", fmtInt(c.txdot_bids_24m || 0)],
       ["Federal awards (24 mo)", fmtInt(c.federal_awards_24m || 0)], ["New permits (12 mo)", fmtInt(c.recent_permits || 0)]])}
     <div class="cols-2">
