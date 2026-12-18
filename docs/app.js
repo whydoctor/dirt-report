@@ -282,7 +282,7 @@ function dataTable(rows, columns, { onClick, height, page = 200 } = {}) {
       const v = r[c.key];
       if (c.type === "score") return `<td>${scoreCell(v, c.key === "rental_score")}</td>`;
       if (c.type === "record") return `<td>${recordTag(v)}</td>`;
-      if (c.type === "money") return `<td class="num">${fmtMoney(v)}</td>`;
+      if (c.type === "money") return `<td class="num">${fmtMoney(v) || c.empty || ""}</td>`;
       if (c.type === "num") return `<td class="num">${blank(v) ? "" : fmtInt(v)}</td>`;
       if (c.type === "link") return `<td>${v ? `<a href="${esc(v)}" target="_blank" rel="noopener">Open</a>` : ""}</td>`;
       if (c.type === "clip") return `<td class="clip" title="${esc(v)}">${esc(v)}</td>`;
@@ -519,7 +519,7 @@ function pageOverview(main) {
     const sortCols = { "Best sales leads first": ["sales_score", "date"], "Best rental leads first": ["rental_score", "date"], "Newest first": ["date", "sales_score"] }[S.feedOrder];
     feed = sortDesc(feed, sortCols);
     feedBox.appendChild(html(`<p class="count">${fmtInt(feed.length)} companies with new records</p>`));
-    feedBox.appendChild(dataTable(feed, cols("date", "name", "role", "county"), { height: 420, onClick: (r) => openCompany(r.company_key) }));
+    feedBox.appendChild(dataTable(feed, cols("date", "name", "role", { key: "amount", empty: "—" }, "county"), { height: 420, onClick: (r) => openCompany(r.company_key) }));
   };
   main.appendChild(pills(FEED_GROUPS, S.feedGroups, (v) => { S.feedGroups = v; drawFeed(); }));
   const row = html(`<div class="row"></div>`);
