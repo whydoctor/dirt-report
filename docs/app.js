@@ -833,7 +833,7 @@ function pageData(main) {
 }
 
 // ---------------------------------------------------------------------------
-// Seasonal Timing: which months are usually busy or slow, from the dates already in the data.
+// Busy Months: which months are usually busy or slow, from the dates already in the data.
 // Each record type looks back only as far as its source reliably goes (see SEASON_TYPES).
 // ---------------------------------------------------------------------------
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -934,10 +934,8 @@ function pageSeasons(main) {
   }
 
   main.appendChild(frag(`
-    <h1>Seasonal Timing</h1>
+    <h1>Busy Months</h1>
     <p>Which months usually get busy and which go quiet, from the dates already in the public records.</p>
-    <div class="info season-note"><b>How much history is behind this:</b> most record types only go back about 2 years, so each month has
-      just two examples. Treat these as early hints, not a rule. New businesses go back 10 years. Subdivision plats are too new to show a pattern.</div>
 `));
 
 
@@ -1005,7 +1003,7 @@ function pageSeasons(main) {
 // ---------------------------------------------------------------------------
 const PAGES = { "": ["overview", pageOverview], "leads-by-county": ["leads-by-county", pageCounty], "leads-search": ["leads-search", pageLeads],
   companies: ["companies", pageCompanies], "projects-map": ["projects-map", pageProjects],
-  "seasonal-timing": ["seasonal-timing", pageSeasons], data: ["data", pageData] };
+  "busy-months": ["busy-months", pageSeasons], data: ["data", pageData] };
 
 function route() {
   const path = location.hash.replace(/^#\/?/, "");

@@ -234,8 +234,7 @@ details.expander summary { cursor: pointer; font-weight: 600; }
 /* darken the free OpenStreetMap tiles to match the theme */
 .leaflet-tile-pane .dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.3); }
 
-/* ---- seasonal timing page ---- */
-.season-note { margin: 16px 0 6px; font-size: 13px; line-height: 1.5; }
+/* ---- busy months page ---- */
 .ahead { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 220px; border: 1px solid var(--line);
   border-radius: 6px; background: #272727; padding: 14px 12px 8px; }
 .ahead .col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; }
