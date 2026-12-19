@@ -35,6 +35,7 @@ company_key,county,basis
 360 HOME REMODELING SERVICES,Harris,business location
 3838 WOODVILLE RD,Brazos,business location
 3900 WESTHEIMER,Harris,subdivision location
+3AF CONTRACTORS,Harris,business location
 3B DOZER SERVICE,Robertson,business location
 3C PAVING CONSTRUCTION,Harris,business location
 3E CONTRACTING,Harris,business location
@@ -57,6 +58,7 @@ company_key,county,basis
 4C S WELDING,Matagorda,business location
 4E STUMP GRINDING,Montgomery,business location
 4G WOODWORX,Chambers,business location
+4LALOUNGE,Harris,business location
 4R LAWN CARE,Houston,business location
 5767 LANDSCAPE ARTISTS,Waller,business location
 5J SERVICES,Waller,business location
@@ -86,6 +88,7 @@ A ALVAREZ RECYCLING,Harris,facility location
 A AND A LAWN AND LANDSCAPE,Brazoria,business location
 A AND A ORGANIC SERVICE,Fort Bend,business location
 A AND A PORTABLE BUILDING AND FENCE,Walker,business location
+A AND C CYPRESS 4SEASONS PROPERTY CARE,Harris,business location
 A AND C PLASTIC PRODUCTS,Harris,business location
 A AND D CONSTRUCTION FIRM,Harris,business location
 A AND D SERVICE,Harris,business location
@@ -387,7 +390,6 @@ ALL DAY CONCRETE,Harris,business location
 ALL GREEN LAWN AND LANDSCAPE,Fort Bend,business location
 ALL NIPPON AIRWAYS,Harris,facility location
 ALL OUT OUTDOORS,Austin,business location
-ALL PRO LANDSCAPING,Montgomery,business location
 ALL ROOFING AND REMODELING,Harris,business location
 ALL S LAWN SERVICE,Harris,business location
 ALL SEASON LAWN SERVICE,Chambers,business location
@@ -691,7 +693,6 @@ ARSYTEK HOMES,Harris,business location
 ART LANDSCAPE SERVICES,Harris,business location
 ART S FENCING,Brazos,business location
 ARTESA BUILD AND DESIGN,Harris,business location
-ARTESANAL IRON DOORS,Montgomery,business location
 ARTILLERY,Harris,TxDOT project location
 ARTIST LAWN SERVICE,Brazoria,business location
 ASCENTIAL ENVIRO CONSULTING,Harris,business location
@@ -907,7 +908,6 @@ BBS TEXAS GROUP,Harris,business location
 BBZ DEVELOPMENT,Harris,subdivision location
 BC MATERIALS,Leon,plant location
 BC SB BAYBROOK JV,Harris,subdivision location
-BC WOODWORKS,Harris,business location
 BCH LANDSCAPING,Harris,business location
 BCS ALL PRO PROPERTY SERVICES,Brazos,business location
 BCS BIRNHAM WOODS,Montgomery,subdivision location
@@ -1097,7 +1097,6 @@ BLUE HOUND CONSTRUCTION,Brazoria,business location
 BLUE KANGAROO PACKOUTZ OF HOUSTON NE WOODLANDS,Harris,business location
 BLUE NORTHER CHEMICALS,Galveston,business location
 BLUE RIDGE SERVICES,Fort Bend,business location
-BLUE RYNO FENCE,Harris,business location
 BLUE WING SPRAYING,Wharton,business location
 BLUEBONNET HORTICULTURE SERVICES,Burleson,business location
 BLUEBONNET LANDSCAPES II,Polk,business location
@@ -1431,7 +1430,6 @@ CAPROCK CONSTRUCTION,Brazos,business location
 CARBAJAL TREE SERVICE,Matagorda,business location
 CARBIDE FABRICATORS,Harris,facility location
 CARDENAS LAWN SERVICE,Brazos,business location
-CARDENAS LONE STAR CONCRETE,Harris,business location
 CARDINAL CONSTRUCTION,Harris,business location
 CARIB SUBS,Harris,business location
 CARL HILLIN SAND AND GRAVEL,Matagorda,business location
@@ -1476,7 +1474,6 @@ CAT SPRING LAWN AND LANDSCAPES,Austin,business location
 CATALYST TECHNICAL GROUP,Harris,subdivision location
 CATAMA BUILDERS,Harris,business location
 CATHERINE MCCULLEY DESIGNS,Harris,business location
-CATO CONSTRUCTION,Washington,business location
 CAVALRY CONSTRUCTION,Harris,business location
 CAVETTO HOMES,Harris,business location
 CAWLEY HOMES,Montgomery,business location
@@ -1623,6 +1620,7 @@ CHLORINATOR MAINTENANCE CONSTRUCTION,Harris,business location
 CHOCTAW CONSTRUCTION SERVICES,Waller,business location
 CHR SCISSOR LIFT RENTAL,Harris,business location
 CHRIS AND SONS LAWN CARE,Montgomery,business location
+CHRIS BECKSTEAD,Montgomery,business location
 CHRIS JANCA BUILDERS,Fayette,business location
 CHRIS SOUTHWEST LANDSCAPES,Fort Bend,business location
 CHRISTIAN RODRIGUEZ,Harris,business location
@@ -1861,7 +1859,6 @@ CONSTRUCTION,Harris,business location
 CONSTRUCTION AND DESIGN,Harris,business location
 CONSTRUCTION AND ELECTRICAL SERVICES,Harris,business location
 CONSTRUCTION CONCEPTS AND DESIGN,Harris,business location
-CONSTRUCTION DEWATERING SERVICE,Harris,business location
 CONSTRUCTION MASTERS OF HOUSTON,Harris,business location
 CONSTRUCTION RECOVERY AND CONSULTING,Harris,business location
 CONSTRUCTION TECHNOLOGIES,Harris,business location
@@ -2097,7 +2094,6 @@ D AND W CONTRACTORS,Harris,business location
 D C LOWRY CONSTRUCTION,Harris,business location
 D E Y CONSTRUCTION AND DESIGNS,Harris,business location
 D EDWARD CONTRACTORS,Harris,business location
-D FENCE,Harris,business location
 D G LANDSCAPING AND DESIGN,Harris,business location
 D GRIMM,Grimes,business location
 D I J CONSTRUCTION,Brazos,TxDOT project location
@@ -2170,7 +2166,6 @@ DECORATIVE CONCRETE SUPPLY,Harris,business location
 DECROSTA CONSTRUCTION,Austin,business location
 DEEM COMMERCIAL CONSTRUCTION,Brazoria,business location
 DEEP ROOTS TREE SERVICES,Fayette,business location
-DEEP TEXAS ROOTS,Harris,business location
 DEEPLINE UTILITIES,Harris,business location
 DEER PARK,Harris,business location
 DEER PARK CONSTRUCTION ASSOCIATES,Harris,business location
@@ -2469,7 +2464,7 @@ ELECNOR BELCO ELECTRIC,Leon,TxDOT project location
 ELECNOR BELCO ELECTRIC,Madison,TxDOT project location
 ELECNOR BELCO ELECTRIC,Montgomery,TxDOT project location
 ELECTRONIC SECURITY SERVICE,Galveston,business location
-ELEGANT GLOW,Harris,business location
+ELEGANT GLOW,Montgomery,business location
 ELEGANZ,Montgomery,business location
 ELEK ENERGY SOLUTIONS,Montgomery,business location
 ELETCOL,Harris,federal contract location
@@ -2963,7 +2958,6 @@ GALAXIE UNLIMITED LAWNS,Harris,business location
 GALINDO S LANDSCAPING,Harris,business location
 GALLANT BUILDERS,Harris,business location
 GALLANT COMMERCIAL,Harris,business location
-GALLARDO CONCRETE,Chambers,business location
 GALO AUTO PARTS,Harris,facility location
 GALVAN ELECTRICAL,Harris,business location
 GALVESTON 126,Galveston,business location
@@ -3048,7 +3042,6 @@ GCP DRYWALL,Montgomery,business location
 GCS AND C,Harris,business location
 GEMINI CONTRACTING SERVICES,Harris,business location
 GEMSTAR STONEWORKS,Harris,business location
-GEMSTONE GLOW L C,Harris,business location
 GENCO SERVICES,Brazoria,business location
 GENE S SERVICES,Washington,business location
 GENERAL CONTRACTING SERVICES,Harris,business location
@@ -3082,6 +3075,8 @@ GG TREE SERVICE,Matagorda,business location
 GHB EQUIPMENT COMPANY,Chambers,TxDOT project location
 GHETES PROPERTIES,Harris,business location
 GHR GENERAL CONTRACTING,Harris,business location
+GIBSON AND ASSOCIATES,Brazoria,TxDOT project location
+GIBSON AND ASSOCIATES,Brazos,TxDOT project location
 GIBSON AND ASSOCIATES,Grimes,TxDOT project location
 GIBSON AND ASSOCIATES,Harris,TxDOT project location
 GIBSON AND ASSOCIATES,Liberty,TxDOT project location
@@ -3272,7 +3267,6 @@ GREENLAND LANDSCAPING,Harris,business location
 GREENLAWN FERTILIZER,Montgomery,business location
 GREENLEAF ARBOR SERVICES,Harris,business location
 GREENLEAF ENTERPRISES,Harris,business location
-GREENLEAF LUXURY GARDENS,Harris,business location
 GREENLIGHT LAWN AND LANDSCAPE SERVICE,Fort Bend,business location
 GREENPAK SOLUTIONS LIMITED LIABILITY,Brazos,TxDOT project location
 GREENPAK SOLUTIONS LIMITED LIABILITY,Houston,TxDOT project location
@@ -3346,7 +3340,6 @@ GUARDIAN ANGEL MOWING,Matagorda,business location
 GUEROS YARD TRIMMER,Liberty,business location
 GUERRERO CUSTOM CONSTRUCTION,Austin,business location
 GUERRERO LANDSCAPING SERVICES,Grimes,business location
-GUERRERO LAWN SERVICES,Matagorda,business location
 GUERRERO S LAWN CARE,Chambers,business location
 GUERRERO SHEET METAL,Harris,business location
 GUILLEN LANDSCAPE CONTRACTOR,Harris,business location
@@ -3458,7 +3451,6 @@ HARRIS COUNTY UTILITY DISTRICT NO 16,Harris,subdivision location
 HARRIS COUNTY WATER CONTROL AND IMPROVEMENT DISTRICT NO 110,Harris,subdivision location
 HARRIS INTERIORS,Harris,business location
 HARRIS TRUCKING SERVICE,Polk,TxDOT project location
-HARRIS TRUCKING SERVICE,Robertson,TxDOT project location
 HARRIS WALLER COUNTIES MUD 8,Harris,plant location
 HART AND ASSOCIATES,Matagorda,business location
 HART CUSTOM HOMES,Harris,subdivision location
@@ -3741,6 +3733,7 @@ HOWARD CALHOUN CONSTRUCTION,Brazoria,business location
 HOWARD HUGHES,Harris,subdivision location
 HP LANDSCAPING,Brazos,business location
 HPL HOSPITALITY,Montgomery,business location
+HTC STEEL BUILDING SYSTEMS,Matagorda,business location
 HTH DESIGN,Harris,business location
 HTX CUSTOM BUILDERS,Harris,business location
 HTX ELITE REMODELING,Harris,business location
@@ -3835,7 +3828,6 @@ IMPERIAL RESTORATION SERVICES,Harris,business location
 IMRTL LANDSCAPING,Fort Bend,business location
 IN,Harris,business location
 IN DAPT 2 0,Matagorda,business location
-IN SEASON COMMERCIAL LANDSCAPING,Harris,business location
 INDEPENDENT DUSTING SERVICE,Wharton,business location
 INDEPENDENT STEEL ERECTORS,Harris,business location
 INDEPENDENT TREE SERVICES,Fort Bend,business location
@@ -3883,7 +3875,6 @@ INTEGRATED POOL AND SPA SOLUTIONS,Harris,business location
 INTEGRITY READY MIX CONCRETE,Harris,business location
 INTEGRITY SKYLINE,Harris,business location
 INTEGRITY STRIPING SOLUTIONS,Brazos,business location
-INTEGRITY WATER FILTRATION AND SERVICES,Harris,business location
 INTELLIGENT CABLING SOLUTIONS,Harris,business location
 INTER CO RESTROOM AND LOCKER SUPPLY,Harris,business location
 INTERCONTINENTAL TERMINALS,Harris,facility location
@@ -3915,6 +3906,7 @@ IRON HORSE BUILDERS,Harris,business location
 IRON OAK BUILDERS,Montgomery,business location
 IRON OAK INDUSTRIES LIMITED LIABILITY,Brazoria,business location
 IRON THUNDER FABRICATION AND DESIGN,Brazoria,business location
+IRON TIMBER AND HAULING,Montgomery,business location
 IRONLAB CONSTRUCTION,Harris,business location
 IRONWOOD CONSTRUCTION,Harris,business location
 IRRIGATION MANAGEMENT OF TEXAS,Matagorda,business location
@@ -4103,7 +4095,6 @@ JCW CONSTRUCTION,Liberty,TxDOT project location
 JCW CONSTRUCTION,Robertson,TxDOT project location
 JD BROTHERS LANDSCAPING AND MAINTACE,Brazos,business location
 JD COMMERCIAL CONTRACTORS,Fort Bend,business location
-JD HVAC AND REFRIGERATION,Fort Bend,business location
 JD SANDOVAL LANDSCAPING,Harris,business location
 JDB CONTRACTING,Brazos,business location
 JDCO PROPERTIES,Galveston,business location
@@ -4159,7 +4150,6 @@ JINCO,Montgomery,business location
 JJ POOL CONSTRUCTION,Harris,business location
 JJ SANDBLASTING AND COATING,Liberty,business location
 JK 419 SERVICES LLC DBA JK 419 YARD CARE,Montgomery,business location
-JKB MATERIALS,Robertson,TxDOT project location
 JKH2 TREE SERVICE AND LAWN MAINTENANCE,Harris,business location
 JL CLASS CONSTRUCTION,Colorado,business location
 JL FLOYD SERVICES,Harris,business location
@@ -4182,7 +4172,6 @@ JMG LANDSCAPING,Fort Bend,business location
 JMJS CONSTRUCTION,Harris,business location
 JMR SAFETY SHOWERS,Brazoria,business location
 JMTZ LANDSCAPING,Harris,business location
-JN TIGER CONSTRUCTION,Brazoria,business location
 JNS ENGINEERS,Harris,subdivision location
 JOB ONE GENERAL SERVICES,Montgomery,business location
 JOBE SYSTEMS,Montgomery,business location
@@ -4341,6 +4330,7 @@ KENNETH LAMB CONSTRUCTION,Montgomery,business location
 KENZ CONSTRUCTION,Matagorda,business location
 KEO AND ASSOCIATES,Grimes,federal contract location
 KEPT CLASSIC HOMES,Brazos,business location
+KERBSIDE,Harris,business location
 KETJEN LIMITED LIABILITY,Harris,facility location
 KEURIG DR PEPPER,Harris,facility location
 KEV LAWN SERVICES,Fort Bend,business location
@@ -4986,7 +4976,6 @@ MARTINEZ L S SERVICES,Harris,business location
 MARTINEZ LAWN SERVICES,Montgomery,business location
 MARTINEZ MASTERS,Brazos,business location
 MARTINEZ TRANSPORT,Wharton,business location
-MARTINS LANDSCAPING AND TREE TRIMMING,Galveston,business location
 MARY ANN GUILLEN,Harris,business location
 MARZA,Fort Bend,business location
 MASHUE S LANDSCAPE AND DESIGN,Harris,business location
@@ -5239,7 +5228,6 @@ MODERN TURF DESIGN,Harris,business location
 MODOLITH,Harris,business location
 MOELLER S CUSTOM TREE TRIMMING,Fayette,business location
 MOELLER S CUSTOM TRUCK ACCESSORIES,Fayette,business location
-MOG GENERAL CONTRACTING,Brazoria,business location
 MOGONYE LAND TECH,Harris,business location
 MOHAWK VALLEY MATERIALS,Harris,federal contract location
 MOJICA LANDSCAPING SERVICES,Harris,business location
@@ -5568,6 +5556,7 @@ ONLINE CONCRETE SAWING AND BREAKING,Harris,business location
 ONSHORE MATERIALS,Harris,federal contract location
 ONYX CONSTRUCTORS,Harris,business location
 OPAL S LANDSCAPE,Fort Bend,business location
+OPALS SOUTHERN CREATIONS,Liberty,business location
 OPEN LAND OF TEXAS,Montgomery,business location
 OPTIMISTIC LANDSCAPING,Harris,business location
 OPULENT TEXAS HOME BUILDING,Harris,business location
@@ -5672,7 +5661,6 @@ PARKER LAWN CARE,Brazos,business location
 PARKLAND GROUP,Grimes,business location
 PARKLINE TEXAS,Harris,business location
 PARKS OVERHEAD DOOR,Houston,business location
-PARRISH AND PARRISH TRACTOR SERVICE,Galveston,business location
 PARTNERS REAL ESTATE,Harris,subdivision location
 PASADENA 101,Harris,business location
 PASADENA AUTO PARTS,Harris,facility location
@@ -5692,6 +5680,7 @@ PATIO POOLS OF HOUSTON,Harris,business location
 PATRIOT COMMERCIAL,Harris,business location
 PATRIOT CONTRACTING,Harris,business location
 PATRIOT DIVERSIFIED,Galveston,federal contract location
+PATRIOT DIVERSIFIED,Harris,federal contract location
 PATRIOT DIVERSIFIED,Montgomery,business location
 PATRIOT PROPERTY SERVICES,Harris,business location
 PATRIOT TRINITY,Trinity,facility location
@@ -5769,7 +5758,6 @@ PHOENIX LANDSCAPE SOLUTIONS,Harris,business location
 PHOENIX LANDSCAPES AND LAWNS,Matagorda,business location
 PHOENIX REAL ESTATE DEVELOPMENT,Harris,business location
 PHOENIX RISK SERVICES,Fort Bend,business location
-PHOENIX WELL SERVICES,Fort Bend,business location
 PHUSION PLATFORM,Harris,business location
 PHYSICIAN REAL ESTATE INVESTMENT,Harris,subdivision location
 PICASSO LANDSCAPE,Fort Bend,business location
@@ -5869,6 +5857,7 @@ PRAIZ DESIGN SERVICES,Waller,business location
 PRAXIS DESIGN BUILD,Brazos,business location
 PRECISION AG SPRAY AND SEED,Walker,business location
 PRECISION AND CO CONTRACTORS,Brazoria,federal contract location
+PRECISION CONCRETE OF TEXAS,Waller,business location
 PRECISION CONSTRUCTION,Galveston,federal contract location
 PRECISION CUTZ,Brazos,business location
 PRECISION DESIGN,Harris,business location
@@ -6293,7 +6282,6 @@ REYTEC CONSTRUCTION RESOURCES,Harris,business location
 RF PROPERTY DEVELOPMENT,Fort Bend,business location
 RF TREE SERVICE,Harris,business location
 RFN PUMPING,Harris,business location
-RFUS TECHNOLOGY,Chambers,business location
 RGI MATERIALS,Liberty,facility location
 RGW CONSTRUCTION,Liberty,business location
 RHANE S MOWING SERVICE,Harris,business location
@@ -6753,7 +6741,6 @@ SHALOM SERVICES,Wharton,TxDOT project location
 SHANE S FENCE,Harris,business location
 SHARK TERRA,Harris,business location
 SHARON ADAMS CONSTRUCTION MANAGEMENT,Fort Bend,business location
-SHARP TREE SERVICE,Colorado,business location
 SHARPER CONSTRUCTION,Montgomery,business location
 SHARPS LANDSCAPE AND CONSTRUCTION,Galveston,business location
 SHAWNEE TREES,Waller,business location
@@ -6993,7 +6980,6 @@ SPACEPLAN CONSTRUCTION AND MANAGEMENT,Fort Bend,business location
 SPARK PARTNERS,Harris,subdivision location
 SPARKLE BRIGHT,Harris,business location
 SPARKLE BRIGHT ASPHALT,Harris,business location
-SPARKLING PARADISE POOLS,Harris,business location
 SPARKS CONSTRUCTION SERVICES,Montgomery,business location
 SPARKS SERVICES,Harris,business location
 SPARTAN CRANE SERVICES,Harris,business location
@@ -7057,7 +7043,6 @@ STAFFORD MH,Fort Bend,plant location
 STALLION FENCE,Fort Bend,business location
 STALLION GENERAL CONTRACTOR,Harris,business location
 STALLION LAKES,Montgomery,subdivision location
-STAND DOWN LAWN SERVICE,Harris,business location
 STAND STRONG FENCING OF WEST HOUSTON,Fort Bend,business location
 STANDARD COMMUNICATIONS,Harris,federal contract location
 STANDARD CONSTRUCTORS,Harris,business location
@@ -7079,7 +7064,6 @@ STATESMAN DESIGN AND CONSTRUCTION,Harris,business location
 STATEWIDE SERVICES,Brazoria,business location
 STATEWIDE TRAFFIC SIGNAL,Harris,TxDOT project location
 STEADFAST GARDEN SERVICE,Brazos,business location
-STEADY HAUL,Montgomery,business location
 STEADY WORKING HARD CONSTRUCTION,Harris,business location
 STEALTH GROUP,Fort Bend,subdivision location
 STEEL AND PIPE SUPPLY,Harris,facility location
@@ -7690,10 +7674,10 @@ THREE PRECIOUS GARDENS LANDSCAPE SUPPLY,Brazoria,business location
 THREE STRAND SERVICES,Galveston,facility location
 THRESHOLD CONSTRUCTION BROTHERS,Harris,business location
 THRIVE LANDSCAPE AND DESIGN,Fayette,business location
-THRIVING BOTANICALS,Harris,business location
 THRU THE GARDEN GATE,Brazos,business location
 THS TEXAS HORTICULTURAL SERVICES,Harris,business location
 THUREON TRUCKING,Montgomery,business location
+THYME TO HARVEST,Austin,business location
 TI ZACK CONCRETE,Brazos,TxDOT project location
 TI ZACK CONCRETE,Colorado,TxDOT project location
 TI ZACK CONCRETE,Fayette,TxDOT project location
@@ -7753,7 +7737,6 @@ TNT STUMP GRINDING,Montgomery,business location
 TOBAR LANDSCAPE,Fort Bend,business location
 TOBIN AND ROONEY,Harris,business location
 TOGETHER WE CAN PEST SOLUTIONS,Harris,business location
-TOIL AND SOIL LAWN SERVICE,Liberty,business location
 TOM S LAWNS,Harris,business location
 TOM WRIGHT CONSTRUCTION,Matagorda,business location
 TOMAS LAWN AND TREE SERVICE,Matagorda,business location
@@ -7784,7 +7767,6 @@ TOTAL SITE,Harris,business location
 TOTAL SOLUTION,Galveston,federal contract location
 TOTAL TEAM CONSTRUCTION,Harris,business location
 TOTAL TIRE RECYCLING,Harris,business location
-TOUCHSTONE POOLS,Harris,business location
 TOUCHSTONE RESOURCES,Brazos,TxDOT project location
 TOUCHSTONE RESOURCES,Colorado,TxDOT project location
 TOUCHSTONE RESOURCES,Fayette,TxDOT project location
@@ -7828,7 +7810,6 @@ TRAF TEX,Montgomery,TxDOT project location
 TRAF TEX,Robertson,TxDOT project location
 TRAFFIC SIGNS AND LINES,Harris,business location
 TRAJEXTORY,Harris,business location
-TRANS TEXAS TENNIS,Harris,business location
 TRANSCEND GROUNDWORKS GROUP,Montgomery,business location
 TRANSCO READY MIX,Chambers,business location
 TRANSCO READY MIX,Harris,business location
