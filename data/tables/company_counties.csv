@@ -7,6 +7,7 @@ company_key,county,basis
 115 LANDSCAPING AND CONSTRUCTION,Harris,business location
 12 15,Montgomery,business location
 12TWELVE ROAD AND BRIDGE,Brazoria,TxDOT project location
+12TWELVE ROAD AND BRIDGE,Harris,TxDOT project location
 12TWELVE ROAD AND BRIDGE,Polk,TxDOT project location
 1616 W 34TH,Harris,subdivision location
 2 BROTHERS LAWN SERVICES,Harris,business location
@@ -1239,6 +1240,7 @@ BRITCO STRUCTURES USA,Matagorda,business location
 BRITTEN HYDOSEEDING,Brazos,business location
 BRITTMOORE FOUNDERS DISTRICT,Harris,subdivision location
 BRIZO CONSTRUCTION,Brazos,TxDOT project location
+BRIZO CONSTRUCTION,Harris,TxDOT project location
 BROADBAND CONSTRUCTION SERVICES,Harris,business location
 BROADSTONE PROPERTY,Harris,subdivision location
 BROGDON S LANDSCAPE AND DESIGN,Harris,business location
@@ -1550,6 +1552,7 @@ CENTRAL NORTH CONSTRUCTION,Galveston,TxDOT project location
 CENTRAL NORTH CONSTRUCTION,Harris,TxDOT project location
 CENTRAL NORTH CONSTRUCTION,Liberty,TxDOT project location
 CENTRAL NORTH CONSTRUCTION,Montgomery,TxDOT project location
+CENTRAL NORTH CONSTRUCTION,Washington,TxDOT project location
 CENTRAL ROCK AND MULCH,Harris,business location
 CENTRAL TEXAS PLUMBING SOLUTIONS,Matagorda,business location
 CENTRIC POOLS,Montgomery,business location
@@ -7427,6 +7430,8 @@ TEXAS AMERICAN CONSTRUCTION,Harris,business location
 TEXAS ANIMAL SPECIALTIES,Harris,business location
 TEXAS BEST CONTRACTORS,Montgomery,business location
 TEXAS BEST LAWN AND LANDSCAPING,Matagorda,business location
+TEXAS BLACKTOPS,Leon,TxDOT project location
+TEXAS BLACKTOPS,Washington,TxDOT project location
 TEXAS BLENDING AND WAREHOUSING,Harris,facility location
 TEXAS BLUE TOPAZ,Harris,business location
 TEXAS BRC,Harris,business location
@@ -7801,6 +7806,7 @@ TRADEMARK KITCHENS BATHS AND REMODELING,Harris,business location
 TRADERS INN,Brazos,TxDOT project location
 TRADERS INN,Montgomery,TxDOT project location
 TRADERS INN,Robertson,TxDOT project location
+TRADERS INN,Washington,TxDOT project location
 TRADITIONAL ELEMENT,Harris,business location
 TRADITIONAL RESTORATION SERVICE,Harris,business location
 TRAF TEX,Brazoria,TxDOT project location
@@ -8470,6 +8476,7 @@ YEYMY COMMUNICATIONS,Harris,business location
 YOKO EXCAVATING,Burleson,TxDOT project location
 YOKO EXCAVATING,Grimes,TxDOT project location
 YOKO EXCAVATING,Leon,TxDOT project location
+YOKO EXCAVATING,Wharton,TxDOT project location
 YOLO CUSTOM HOMES,Fort Bend,business location
 YOUNG LAWN LEGENDS,Brazoria,business location
 YOUNG S PRECISION LAWN CARE SERVICES,Fort Bend,business location
