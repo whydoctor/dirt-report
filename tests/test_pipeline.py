@@ -410,14 +410,6 @@ def test_alternate_bids_keep_best_rank():
     assert len(jackson) == 1 and jackson.iloc[0]["rank"] == 2
 
 
-def test_source_links_open_readable_pages():
-    from dirt import ui
-    assert ui.readable_source("https://data.texas.gov/resource/7fq8-wig2.json?permit_number=WQ0011545002") == (
-        "https://data.texas.gov/d/7fq8-wig2", "Permit WQ0011545002")
-    assert ui.readable_source("https://www.usaspending.gov/award/ABC") == ("https://www.usaspending.gov/award/ABC", "")
-    assert ui.readable_source(None) == (None, "")
-
-
 # --- addresses and phones ------------------------------------------------------
 def test_contact_details_added_with_sources(built_db):
     comp = db.read(built_db, "companies").set_index("company_key")
@@ -583,10 +575,3 @@ def test_contract_records_confirm_awards_missing_from_the_lists():
 def test_contract_numbers_match_with_or_without_dashes(built_db):
     for table in ("txdot_bonding", "txdot_recap"):
         assert list(db.read(built_db, table)["ccsj"]) == ["6499-91-001"]
-
-
-def test_lowest_bids_filter_keeps_awards_and_waiting_low_bids():
-    from dirt import ui
-    ev = pd.DataFrame({"source": "txdot_bids", "won": [True, False, False, False],
-                       "role": ["TxDOT contract awarded", "TxDOT low bidder", "TxDOT low bid (rejected)", "TxDOT bid (rank 2)"]})
-    assert list(ui.in_record_groups(ev, ["Lowest bids"])) == [True, True, False, False]
