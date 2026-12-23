@@ -156,6 +156,7 @@ table.dt tr.clickable:hover td.name { color: var(--orange); text-decoration: und
 .record.subdivision b { color: #C1B9D6; background: #322E3C; }
 .record.permit b { color: #9BC6AE; background: #26372F; }
 .record.bid b { color: #E9B48B; background: var(--orange-dark); }
+.record.awarded b { color: #EBD37C; background: #3D3617; }
 .record.contract b { color: #A3C7DB; background: #243540; }
 .record small { font-size: 10px; color: #A2A2A2; }
 

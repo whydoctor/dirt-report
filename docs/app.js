@@ -254,7 +254,7 @@ function recordTag(v) {
   const m = String(v).match(/^(.*?)\s*\(\+(\d+) more\)$/);
   const text = m ? m[1] : String(v);
   const t = text.toLowerCase();
-  const kind = t.includes("subdivision") ? "subdivision" : /bid/.test(t) ? "bid" : t.includes("contract") ? "contract" : t.includes("permit") ? "permit" : "";
+  const kind = t.includes("subdivision") ? "subdivision" : /bid/.test(t) ? "bid" : t.includes("contract awarded") ? "awarded" : t.includes("contract") ? "contract" : t.includes("permit") ? "permit" : "";
   return `<span class="record${kind ? " " + kind : ""}"><b>${esc(text)}</b>${m ? `<small>+${m[2]} more</small>` : ""}</span>`;
 }
 
