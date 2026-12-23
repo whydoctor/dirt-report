@@ -517,6 +517,16 @@ const S = { // page settings kept while you move around
   seasonType: "TxDOT lettings",
 };
 
+/** Newest registered businesses table, shown on the Overview and Companies pages. */
+function newBusinesses(main, comp) {
+  main.appendChild(frag(`<h2>New businesses</h2><p class="caption">Businesses in loader-heavy trades that registered in the last 12 months —
+    new companies often need their first machines. Newest first.</p>`));
+  const nb = sortDesc(comp.filter((c) => c.lead_type === "New business"), ["permit_date", "sales_score"]).slice(0, 50)
+    .map((c) => ({ ...c, permit_date: str(c.permit_date).slice(0, 10) }));
+  main.appendChild(dataTable(nb, cols({ key: "permit_date", label: "Registered", nowrap: true }, "name", "trade", "county_short"),
+    { height: 380, onClick: (r) => openCompany(r.company_key) }));
+}
+
 function pageOverview(main) {
   const counties = selectedCounties();
   const set = new Set(counties);
@@ -570,12 +580,7 @@ function pageOverview(main) {
   main.appendChild(feedBox);
   drawFeed();
 
-  main.appendChild(frag(`<h2>New businesses</h2><p class="caption">Businesses in loader-heavy trades that registered in the last 12 months —
-    new companies often need their first machines. Newest first.</p>`));
-  const nb = sortDesc(comp.filter((c) => c.lead_type === "New business"), ["permit_date", "sales_score"]).slice(0, 50)
-    .map((c) => ({ ...c, permit_date: str(c.permit_date).slice(0, 10) }));
-  main.appendChild(dataTable(nb, cols({ key: "permit_date", label: "Registered", nowrap: true }, "name", "trade", "county_short"),
-    { height: 380, onClick: (r) => openCompany(r.company_key) }));
+  newBusinesses(main, comp);
 
   main.appendChild(html("<hr>"));
   const two = html(`<div class="cols-2"><div><h3>Top sales leads</h3></div><div><h3>Top rental leads</h3></div></div>`);
@@ -690,6 +695,7 @@ function pageCompanies(main) {
   main.appendChild(box);
   main.appendChild(detail);
   drawDetail();
+  newBusinesses(main, companiesIn(selectedCounties()));
   main.appendChild(frag(disclaimer()));
 }
 
