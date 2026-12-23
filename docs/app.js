@@ -24,6 +24,10 @@ const SOURCES = {
     what: "Every company that bid on a TxDOT-let project in the last 24 months, its rank, and the bid items." },
   txdot_awards: { name: "TxDOT Contract Awards (Transportation Commission)", agency: "Texas Department of Transportation", page: "https://www.txdot.gov/about/leadership/texas-transportation-commission.html",
     what: "The monthly list of which TxDOT bids were awarded, rejected or deferred, and the company that got the contract." },
+  txdot_bonding: { name: "TxDOT Contract Bonding (awarded contracts)", agency: "Texas Department of Transportation", page: "https://data.texas.gov/d/jrm5-pjax",
+    what: "Awarded TxDOT contracts with the prime contractor, including smaller maintenance contracts that are not on the monthly award list." },
+  txdot_recap: { name: "TxDOT Recapitulation (contracts under way)", agency: "Texas Department of Transportation", page: "https://data.texas.gov/d/h3h6-qwdh",
+    what: "The contractor on each TxDOT contract that is signed or under way. Used only to confirm who was awarded a bid." },
   txdot_projects: { name: "TxDOT Project Information", agency: "Texas Department of Transportation", page: "https://data.texas.gov/d/drau-zphx",
     what: "Upcoming and recently let TxDOT projects: work type, location, estimated cost and letting dates." },
   txdot_planholders: { name: "TxDOT Plan Holders", agency: "Texas Department of Transportation", page: "https://data.texas.gov/d/jd6h-b87p",
@@ -54,7 +58,7 @@ const LEAD_TYPES = {
   "Business listing": "An existing business registered in a loader-heavy trade (landscaping, site prep, utilities, concrete…) with no project records yet. Useful for prospecting by trade.",
 };
 
-// "Contract bids" holds every bid and federal contract; "Lowest bids" only TxDOT low bidders and federal contracts.
+// "Contract bids" holds every bid and federal contract; "Lowest bids" only TxDOT awards, low bidders still waiting on a decision, and federal contracts.
 const RECORD_GROUPS = {
   txdot_bids: "Contract bids", usaspending: "Contract bids", txdot_planholders: "Bidding now",
   tceq_industrial: "New permits", tceq_wastewater: "New permits", tceq_concrete: "New permits",
@@ -208,7 +212,8 @@ function companiesIn(counties) {
 
 function inRecordGroups(e, picked) {
   if (picked.includes(RECORD_GROUPS[e.source])) return true;
-  if (picked.includes("Lowest bids")) return (e.source === "txdot_bids" && isWon(e.won)) || e.source === "usaspending";
+  const waiting = ["TxDOT low bidder", "TxDOT low bid (deferred)"].includes(e.role);
+  if (picked.includes("Lowest bids")) return (e.source === "txdot_bids" && (isWon(e.won) || waiting)) || e.source === "usaspending";
   return false;
 }
 
@@ -418,7 +423,7 @@ function companyDetail(root, key, inDialog = false) {
 // ---------------------------------------------------------------------------
 // Project details (TxDOT)
 // ---------------------------------------------------------------------------
-// The monthly award list decides once it covers a project; until then the lowest bid is only a "Low bidder".
+// TxDOT's award lists and contract records decide who won; until then the lowest bid is only a "Low bidder".
 const resultOf = (b) => D.resultOf.get(`${b.ccsj}|${b.let_date}`);
 function bidRole(b) {
   const award = resultOf(b);
@@ -429,6 +434,7 @@ function bidRole(b) {
 }
 
 function awardLine(a) {
+  if (a.decision === "Awarded" && a.confirmed_by !== "txdot_awards") return `Awarded to ${a.contractor}.${blank(a.award_date) ? "" : ` Contract signed ${a.award_date}.`}`;
   if (a.decision === "Awarded") return `Awarded to ${a.contractor} on ${a.award_date}${isWon(a.conditional) ? ". The award depended on conditions such as outside funding" : ""}.`;
   return a.decision === "Rejected" ? `TxDOT rejected the bids on ${a.award_date}.` : `TxDOT put off the award decision on ${a.award_date}.`;
 }
@@ -458,7 +464,7 @@ function projectDetail(root, ccsj) {
   const holders = D.txdot_planholders.filter((h) => h.ccsj === ccsj);
   const award = bids.map(resultOf).filter(Boolean).sort((a, b) => (a.let_date < b.let_date ? 1 : -1))[0]; // newest decision
   const rebid = award && bids.map((b) => str(b.let_date)).sort().pop() > award.let_date ? ` It was bid again on ${bids.map((b) => str(b.let_date)).sort().pop()}.` : "";
-  if (award) root.appendChild(html(`<p class="caption">${esc(awardLine(award) + rebid)} <a href="${esc(award.source_url)}" target="_blank" rel="noopener">See TxDOT's award list</a></p>`));
+  if (award) root.appendChild(html(`<p class="caption">${esc(awardLine(award) + rebid)} <a href="${esc(award.source_url)}" target="_blank" rel="noopener">${award.confirmed_by === "txdot_awards" ? "See TxDOT's award list</a>" : `See TxDOT's contract records</a> and search for ${esc(award.confirmed_by === "txdot_bonding" ? ccsj.replace(/-/g, "") : ccsj)}`}</p>`));
   let people = [
     ...bids.map((b) => ({ company_key: b.company_key, name: b.vendor_name, amount: b.bid_amount,
       role: bidRole(b) })),
@@ -853,8 +859,8 @@ function pageData(main) {
       <li>TxDOT data names <b>prime bidders</b>, not their subcontractors.</li>
       <li>Business registrations show a company <b>exists</b> in a trade, not that it is active or growing.</li>
       <li>Houston permits list addresses only, no companies. Other city and county permits are not included yet.</li>
-      <li><b>Low bidder</b> means no award decision is published yet. It changes to <b>awarded</b> or <b>rejected</b> after
-        TxDOT's monthly award list comes out. Many smaller maintenance contracts never appear on that list, so they stay as low bidder.</li>
+      <li><b>Low bidder</b> means no award decision is published yet. It changes to <b>awarded</b> or <b>rejected</b>
+        once TxDOT's award lists or contract records show it. Only confirmed awards count as wins. Some maintenance contracts never appear in those records, so they stay as low bidder.</li>
       <li>Nothing here reveals a company's existing equipment, fleet size or purchase plans.</li>
     </ul>
     ${disclaimer()}`));

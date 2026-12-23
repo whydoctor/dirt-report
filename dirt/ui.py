@@ -7,7 +7,7 @@ import streamlit as st
 from . import db, settings
 
 TABLES = ["companies", "evidence", "company_counties", "txdot_projects", "txdot_let_projects",
-          "project_relevance", "txdot_bids", "txdot_planholders", "businesses", "concrete_plants",
+          "project_relevance", "txdot_bids", "txdot_results", "txdot_planholders", "businesses", "concrete_plants",
           "tceq_industrial", "tceq_wastewater", "federal_awards", "site_permits", "houston_plats", "source_runs"]
 
 LEAD_TYPES = {
@@ -20,7 +20,7 @@ LEAD_TYPES = {
 }
 
 # Groups used by the "Recent public records" feed. "Contract bids" holds every bid and federal
-# contract; "Lowest bids" holds only TxDOT low bidders and federal contracts (awards already won).
+# contract; "Lowest bids" holds TxDOT awards, low bidders still waiting on a decision, and federal contracts.
 RECORD_GROUPS = {
     "txdot_bids": "Contract bids",
     "usaspending": "Contract bids",
@@ -39,8 +39,22 @@ def in_record_groups(ev: pd.DataFrame, picked: list[str]) -> pd.Series:
     mask = ev["source"].map(RECORD_GROUPS).isin(picked)
     if "Lowest bids" in picked:
         won = ev["won"].astype(str).str.strip().str.lower().isin(["1", "1.0", "true"])
-        mask |= ((ev["source"] == "txdot_bids") & won) | (ev["source"] == "usaspending")
+        waiting = ev["role"].isin(["TxDOT low bidder", "TxDOT low bid (deferred)"])
+        mask |= ((ev["source"] == "txdot_bids") & (won | waiting)) | (ev["source"] == "usaspending")
     return mask
+
+
+def bid_label(bid, results: pd.DataFrame) -> str:
+    """'Contract awarded', 'Low bidder', 'Bidder (rank 2)'... for one TxDOT bid, by the company TxDOT names."""
+    low = bid["rank"] == 1
+    hit = results[(results["ccsj"] == bid["ccsj"]) & (results["let_date"] == bid["let_date"])] if not results.empty else results
+    if not hit.empty:
+        r = hit.iloc[0]
+        if r["decision"] == "Awarded" and r["company_key"] == bid["company_key"]:
+            return "Contract awarded"
+        if low:
+            return "Low bid (not awarded)" if r["decision"] == "Awarded" else f"Low bid ({r['decision'].lower()})"
+    return "Low bidder" if low else f"Bidder (rank {int(bid['rank'])})" if pd.notna(bid["rank"]) else "Bidder"
 
 
 SOURCE_LABELS = {k: v["name"] for k, v in settings.SOURCES.items()}

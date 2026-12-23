@@ -62,6 +62,20 @@ SOURCES = {
         "page": "https://www.txdot.gov/about/leadership/texas-transportation-commission.html",
         "what": "The monthly list of which TxDOT bids were awarded, rejected or deferred, and the company that got the contract.",
     },
+    "txdot_bonding": {
+        "name": "TxDOT Contract Bonding (awarded contracts)",
+        "agency": "Texas Department of Transportation",
+        "dataset": "jrm5-pjax",
+        "page": "https://data.texas.gov/d/jrm5-pjax",
+        "what": "Awarded TxDOT contracts with the prime contractor, including smaller maintenance contracts that are not on the monthly award list.",
+    },
+    "txdot_recap": {
+        "name": "TxDOT Recapitulation (contracts under way)",
+        "agency": "Texas Department of Transportation",
+        "dataset": "h3h6-qwdh",
+        "page": "https://data.texas.gov/d/h3h6-qwdh",
+        "what": "The contractor on each TxDOT contract that is signed or under way. Used only to confirm who was awarded a bid.",
+    },
     "txdot_projects": {
         "name": "TxDOT Project Information",
         "agency": "Texas Department of Transportation",

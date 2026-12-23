@@ -37,6 +37,8 @@ KEYS = {
     "txdot_bids": ["ccsj", "company_key"],
     "txdot_let_projects": ["ccsj"],
     "txdot_awards": ["ccsj", "award_date"],
+    "txdot_bonding": ["ccsj", "let_date", "company_key"],
+    "txdot_recap": ["ccsj", "let_date", "company_key"],
     "txdot_bid_items": ["ccsj", "item"],
     "txdot_projects": ["project_id"],
     "txdot_planholders": ["ccsj", "company_key"],

@@ -254,6 +254,46 @@ def collect_txdot_awards(get_text, get_bytes, known=frozenset(), today: str | No
 
 
 # ---------------------------------------------------------------------------
+# TxDOT signed contracts  (confirm awards the monthly lists don't cover)
+# ---------------------------------------------------------------------------
+COUNTY_LIST_UPPER = quote_list([c.upper() for c in COUNTY_NAMES])
+
+
+def _contracts(raw: list[dict], source: str, contractor: str, signed: str | None = None) -> pd.DataFrame:
+    """One row per contract: project number, letting date and the contractor TxDOT names."""
+    rows = {}
+    for r in raw:
+        digits = re.sub(r"\D", "", str(r.get("ccsj") or r.get("controlling_project_id_ccsj") or ""))
+        name, let = r.get(contractor), _date(r.get("let_date") or r.get("project_actual_let_date"))
+        if not digits or len(digits) > 9 or not name or not let:
+            continue
+        digits = digits.zfill(9)  # one source drops the dashes
+        ccsj = f"{digits[:4]}-{digits[4:6]}-{digits[6:]}"
+        key = names.normalize(name)
+        rows.setdefault((ccsj, let, key), {
+            "ccsj": ccsj, "let_date": let, "contractor": names.display(name), "company_key": key,
+            "signed_date": _date(r.get(signed)) if signed else None,
+            "source_url": settings.SOURCES[source]["page"],
+        })
+    return pd.DataFrame(list(rows.values()))
+
+
+def collect_txdot_bonding(fetch) -> dict:
+    cols = "ccsj,let_date,prime_contractor"
+    raw = fetch(settings.SOURCES["txdot_bonding"]["dataset"], {
+        "$select": cols, "$group": cols, "$where": f"upper(county) in {COUNTY_LIST_UPPER}", "$order": cols})
+    return {"tables": {"txdot_bonding": _contracts(raw, "txdot_bonding", "prime_contractor")}, "raw": {"contracts": raw}}
+
+
+def collect_txdot_recap(fetch) -> dict:
+    # only company fields are requested: the dataset also names TxDOT staff, which are never downloaded
+    cols = "controlling_project_id_ccsj,project_actual_let_date,contractor,execution_date"
+    raw = fetch(settings.SOURCES["txdot_recap"]["dataset"], {
+        "$select": cols, "$group": cols, "$where": f"upper(county) in {COUNTY_LIST_UPPER}", "$order": cols})
+    return {"tables": {"txdot_recap": _contracts(raw, "txdot_recap", "contractor", "execution_date")}, "raw": {"contracts": raw}}
+
+
+# ---------------------------------------------------------------------------
 # TxDOT project information  (upcoming projects)
 # ---------------------------------------------------------------------------
 PROJECT_COLS = [
@@ -908,6 +948,8 @@ def collect_state_vendors(get_bytes, targets: dict) -> dict:
 COLLECTORS = {
     "txdot_bids": lambda net: collect_txdot_bids(net.socrata),
     "txdot_awards": lambda net: collect_txdot_awards(net.get_text, net.get_bytes, net.known_award_dates()),
+    "txdot_bonding": lambda net: collect_txdot_bonding(net.socrata),
+    "txdot_recap": lambda net: collect_txdot_recap(net.socrata),
     "txdot_projects": lambda net: collect_txdot_projects(net.socrata),
     "txdot_planholders": lambda net: collect_txdot_planholders(net.socrata),
     "comptroller": lambda net: collect_comptroller(net.socrata),

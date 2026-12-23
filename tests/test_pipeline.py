@@ -130,6 +130,12 @@ def fake_fetch(dataset, params):
     if dataset == settings.SOURCES["txdot_bids"]["dataset"]:
         return load("txdot_bid_items.json") if "specification_description" in params["$select"] else load("txdot_bids.json")
     return {
+        # SYNTHETIC contract records: Diamond R was awarded the debris-removal job it was low bidder on
+        settings.SOURCES["txdot_bonding"]["dataset"]: [
+            {"ccsj": "649991001", "let_date": "2026-12-08T00:00:00.000", "prime_contractor": "DIAMOND R CONTRACTING, LLC"}],
+        settings.SOURCES["txdot_recap"]["dataset"]: [
+            {"controlling_project_id_ccsj": "6499-91-001", "project_actual_let_date": "2026-12-08T00:00:00.000",
+             "contractor": "DIAMOND R CONTRACTING, LLC", "execution_date": "2026-12-20T00:00:00.000"}],
         settings.SOURCES["txdot_projects"]["dataset"]: load("txdot_projects.json"),
         settings.SOURCES["txdot_planholders"]["dataset"]: load("txdot_planholders.json"),
         settings.SOURCES["comptroller"]["dataset"]: load("comptroller.json"),
@@ -532,7 +538,7 @@ def test_award_results_and_roles():
     assert role(2) == ("TxDOT low bid (rejected)", False)      # a rejected bid is not a win
     # awarded to a company that isn't among the saved bids: the low bidder must not be shown as the winner
     assert role(3) == ("TxDOT low bid (not awarded)", False) and got[("C", "2026-01-05")]["contractor"] == "Someone"
-    assert role(4) == ("as before", True)                      # not on a list yet: unchanged
+    assert role(4) == ("as before", False)                     # no decision published: a low bid, not a win
 
 
 def test_award_to_a_higher_bidder_follows_the_name_not_the_rank():
@@ -552,3 +558,35 @@ def test_shortened_contractor_name_matches_on_amount():
     bids = _bids(("A", "NORTH TEXAS TRAFFIC SYSTEMS CONSTRUCTION GROUP", "North Texas", True, 877015.15, "2026-11-03"))
     res = build.txdot_results(bids, _awards(("A", "2026-11-20", "Awarded", "NORTH TEXAS TRAFFIC", 877015.15)))
     assert res.iloc[0]["company_key"] == "NORTH TEXAS TRAFFIC SYSTEMS CONSTRUCTION GROUP"
+
+
+def _signed(*rows):
+    return pd.DataFrame([dict(zip(("ccsj", "let_date", "company_key", "contractor", "signed_date"), r), source_url="u") for r in rows])
+
+
+def test_contract_records_confirm_awards_missing_from_the_lists():
+    bids = _bids(("A", "LOW", "Low", True, 10.0, "2026-01-05"), ("A", "NEXT", "Next", False, 12.0, "2026-01-05"),
+                 ("B", "LOW", "Low", True, 20.0, "2026-01-05"), ("C", "LOW", "Low", True, 30.0, "2026-01-05"),
+                 ("D", "LOW", "Low", True, 40.0, "2026-01-05"))
+    contracts = {"txdot_recap": _signed(("A", "2026-01-05", "NEXT", "Next", "2026-02-01"),   # not the low bidder
+                                        ("C", "2025-06-01", "LOW", "Low", "2025-07-01"),     # an older letting
+                                        ("D", "2026-01-05", "LOW", "Low", None), ("D", "2026-01-05", "OTHER", "Other", None)),
+                 "txdot_bonding": _signed(("B", "2026-01-05", "LOW", "Low", None))}
+    res = build.txdot_results(bids, _awards(("B", "2026-01-29", "Rejected", "LOW", 20.0)), contracts).set_index("ccsj")
+    assert res.loc["A", "company_key"] == "NEXT" and res.loc["A", "confirmed_by"] == "txdot_recap"
+    assert build.award_role(bids.iloc[0], res.loc["A"].to_dict(), "x") == ("TxDOT low bid (not awarded)", False)
+    assert build.award_role(bids.iloc[1], res.loc["A"].to_dict(), "x") == ("TxDOT contract awarded", True)
+    assert res.loc["B", "decision"] == "Rejected"
+    assert "C" not in res.index and "D" not in res.index       # wrong letting, or two different names: don't guess
+
+
+def test_contract_numbers_match_with_or_without_dashes(built_db):
+    for table in ("txdot_bonding", "txdot_recap"):
+        assert list(db.read(built_db, table)["ccsj"]) == ["6499-91-001"]
+
+
+def test_lowest_bids_filter_keeps_awards_and_waiting_low_bids():
+    from dirt import ui
+    ev = pd.DataFrame({"source": "txdot_bids", "won": [True, False, False, False],
+                       "role": ["TxDOT contract awarded", "TxDOT low bidder", "TxDOT low bid (rejected)", "TxDOT bid (rank 2)"]})
+    assert list(ui.in_record_groups(ev, ["Lowest bids"])) == [True, True, False, False]
