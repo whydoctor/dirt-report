@@ -694,8 +694,10 @@ function projectContacts() {
     const low = g.filter((b) => isWon(b.won));
     const pick = winner || low[0] || g[0];
     const role = bidRole(pick);
+    const given = resultOf(pick);
+    const outsider = !winner && given && given.decision === "Awarded"; // awarded to a company with no saved bid
     const what = winner ? "Awarded" : role.startsWith("Low bid (") ? role : "Low bidder";
-    out.set(ccsj, { contact: `${what}: ${pick.vendor_name}` + (g.length > 1 ? ` (+${g.length - 1} bidders)` : ""), contact_key: pick.company_key });
+    out.set(ccsj, { contact: (outsider ? `Awarded: ${given.contractor}` : `${what}: ${pick.vendor_name}`) + (g.length > 1 ? ` (+${g.length - 1} bidders)` : ""), contact_key: pick.company_key });
   }
   for (const [ccsj, g] of groupBy(D.txdot_planholders, "ccsj")) {
     if (out.has(ccsj)) continue;

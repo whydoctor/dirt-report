@@ -67,8 +67,8 @@ def txdot_results(bids: pd.DataFrame, awards: pd.DataFrame) -> pd.DataFrame:
     """The commission's decision for each TxDOT project letting that is on an award list.
 
     One row per project and letting date. A project can be let again after a rejection, so a decision
-    only applies to bids opened before it and after any earlier letting. An award is used only when
-    its contractor is one of the bidders; otherwise the project keeps showing its low bidder.
+    only applies to bids opened before it and after any earlier letting. The winner is the contractor
+    named on the award list, whatever its bid rank, even if that name is not among the saved bids.
     """
     cols = ["ccsj", "let_date", "decision", "award_date", "conditional", "company_key", "contractor", "source_url"]
     rows = []
@@ -85,13 +85,11 @@ def txdot_results(bids: pd.DataFrame, awards: pd.DataFrame) -> pd.DataFrame:
                     continue
                 a = a.iloc[-1]
                 winner = _awarded_bid(g[g["let_date"] == let], a) if a["decision"] == "Awarded" else None
-                if a["decision"] == "Awarded" and winner is None:
-                    continue
                 rows.append({
                     "ccsj": ccsj, "let_date": let, "decision": a["decision"], "award_date": a["award_date"],
                     "conditional": int(str(a["conditional"]) in ("1", "1.0", "True")),
-                    "company_key": winner["company_key"] if winner is not None else None,
-                    "contractor": winner["vendor_name"] if winner is not None else None,
+                    "company_key": winner["company_key"] if winner is not None else a["company_key"],
+                    "contractor": winner["vendor_name"] if winner is not None else a["contractor"],
                     "source_url": a["source_url"],
                 })
     return pd.DataFrame(rows, columns=cols)
@@ -113,7 +111,7 @@ def award_role(bid, result: dict | None, role: str) -> tuple[str, bool]:
     low = bool(bid.get("won"))
     if not result:
         return role, low
-    if result["decision"] == "Awarded":
+    if result["decision"] == "Awarded":  # by name, never by bid rank
         if bid["company_key"] == result["company_key"]:
             return "TxDOT contract awarded", True
         return ("TxDOT low bid (not awarded)" if low else role), False

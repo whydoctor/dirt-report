@@ -513,7 +513,7 @@ def _bids(*rows):
 
 def _awards(*rows):
     return pd.DataFrame([dict(zip(("ccsj", "award_date", "decision", "company_key", "low_bid"), r),
-                              conditional=0, source_url="u") for r in rows])
+                              conditional=0, contractor="Someone", source_url="u") for r in rows])
 
 
 def test_award_results_and_roles():
@@ -530,7 +530,16 @@ def test_award_results_and_roles():
     assert role(0) == ("TxDOT contract awarded", True)
     assert role(1) == ("as before", False)
     assert role(2) == ("TxDOT low bid (rejected)", False)      # a rejected bid is not a win
-    assert role(3) == ("as before", True) and role(4) == ("as before", True)   # unmatched or not listed: unchanged
+    # awarded to a company that isn't among the saved bids: the low bidder must not be shown as the winner
+    assert role(3) == ("TxDOT low bid (not awarded)", False) and got[("C", "2026-01-05")]["contractor"] == "Someone"
+    assert role(4) == ("as before", True)                      # not on a list yet: unchanged
+
+
+def test_award_to_a_higher_bidder_follows_the_name_not_the_rank():
+    bids = _bids(("A", "LOW", "Low", True, 10.0, "2026-01-05"), ("A", "THIRD", "Third", False, 15.0, "2026-01-05"))
+    res = build.txdot_results(bids, _awards(("A", "2026-01-29", "Awarded", "THIRD", 15.0))).iloc[0].to_dict()
+    assert build.award_role(bids.iloc[0], res, "TxDOT low bidder") == ("TxDOT low bid (not awarded)", False)
+    assert build.award_role(bids.iloc[1], res, "TxDOT bid (rank 3)") == ("TxDOT contract awarded", True)
 
 
 def test_old_rejection_does_not_apply_to_a_new_letting():
