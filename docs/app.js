@@ -276,7 +276,7 @@ const COL = {
 };
 const cols = (...keys) => keys.map((k) => (typeof k === "string" ? { key: k, ...COL[k] } : { ...COL[k.key], ...k }));
 
-function dataTable(rows, columns, { onClick, height, page = 200 } = {}) {
+function dataTable(rows, columns, { onClick, canClick = () => true, height, page = 200 } = {}) {
   const wrap = html(`<div><div class="table-wrap"${height ? ` style="max-height:${height}px"` : ""}></div><div class="more"></div></div>`);
   let sortKey = null, asc = false, shown = page;
   const draw = () => {
@@ -286,7 +286,7 @@ function dataTable(rows, columns, { onClick, height, page = 200 } = {}) {
       if (asc) { const filled = list.filter((r) => !blank(r[sortKey])).reverse(); list = filled.concat(list.filter((r) => blank(r[sortKey]))); }
     }
     const head = columns.map((c) => `<th data-k="${c.key}" class="${["score", "money", "num"].includes(c.type) ? "num" : ""}"${c.width ? ` style="width:${c.width}"` : ""}>${esc(c.label)}${sortKey === c.key ? `<span class="arrow">${asc ? "↑" : "↓"}</span>` : ""}</th>`).join("");
-    const body = list.slice(0, shown).map((r, i) => `<tr data-i="${i}"${onClick ? ' class="clickable"' : ""}>${columns.map((c) => {
+    const body = list.slice(0, shown).map((r, i) => `<tr data-i="${i}"${onClick && canClick(r) ? ' class="clickable"' : ""}>${columns.map((c) => {
       const v = r[c.key];
       if (c.type === "score") return `<td>${scoreCell(v, c.key === "rental_score")}</td>`;
       if (c.type === "record") return `<td>${recordTag(v)}</td>`;
@@ -304,7 +304,7 @@ function dataTable(rows, columns, { onClick, height, page = 200 } = {}) {
       if (sortKey === k) asc = !asc; else { sortKey = k; asc = !["score", "money", "num"].includes(columns.find((c) => c.key === k).type) && k !== "date"; }
       draw();
     }));
-    if (onClick) wrap.firstElementChild.querySelectorAll("tbody tr").forEach((tr) => tr.addEventListener("click", (e) => {
+    if (onClick) wrap.firstElementChild.querySelectorAll("tbody tr.clickable").forEach((tr) => tr.addEventListener("click", (e) => {
       if (e.target.closest("a")) return;
       onClick(list[Number(tr.dataset.i)]);
     }));
@@ -400,6 +400,7 @@ function companyDetail(root, key, inDialog = false) {
     const [page, rec] = readableSource(e.url);
     return { ...e, date: str(e.date).slice(0, 10), url: page, record_no: rec };
   });
+  const hasProject = (e) => !blank(e.ccsj) && (D.txdot_projects.some((p) => p.ccsj === e.ccsj) || D.txdot_let_projects.some((p) => p.ccsj === e.ccsj));
   const meta = [c.trade, c.city].filter((x) => !blank(x) && x !== "—");
   const loader = !blank(c.relevance_reasons) ? c.relevance_reasons : "No loader-related work found in the public records yet.";
   root.appendChild(frag(`
@@ -415,8 +416,10 @@ function companyDetail(root, key, inDialog = false) {
     </div>
     <p class="caption">Loader fit shows possible equipment uses based on the documented work, not a confirmed need.
       Dirt Report has no information about this company's fleet or purchase plans.</p>
-    <p style="margin:1.5rem 0 0.5rem"><b>Public records</b></p>`));
-  root.appendChild(dataTable(ev.map((e) => ({ ...e, role: e.role })), cols("date", "role", "county", { key: "detail", label: "Details" }, "amount", "url", "record_no")));
+    <p style="margin:1.5rem 0 0.5rem"><b>Public records</b></p>
+    ${ev.some(hasProject) ? '<p class="caption">Click a TxDOT record to see the project.</p>' : ""}`));
+  root.appendChild(dataTable(ev.map((e) => ({ ...e, role: e.role })), cols("date", "role", "county", { key: "detail", label: "Details" }, "amount", "url", "record_no"),
+    { canClick: hasProject, onClick: (e) => openProject(e.ccsj) }));
   root.appendChild(html(`<p class="caption">Source opens the public dataset's web page. Search there for the record number to find this entry.</p>`));
 }
 
