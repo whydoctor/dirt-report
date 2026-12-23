@@ -29,7 +29,7 @@ every lead to the public record behind it.
 | Active Franchise Tax Permit Holders | Texas Comptroller | Mailing address for registered companies (LLC, Inc., LP) found above |
 | State vendor lists (CMBL/HUB) | Texas Comptroller | Business phone and address for companies found above (registered companies only; contact names and emails are never stored) |
 
-All are free official sources. The app updates itself every morning.
+All are free official sources. The site updates itself every morning.
 
 ---
 
@@ -46,7 +46,7 @@ You need: your GitHub account, and the `dirt-report` folder from the zip file (u
 ### Step 2 — Upload the files
 1. On the new, empty repository page, click the link **uploading an existing file**.
 2. Open the unzipped `dirt-report` folder on your computer, select **everything inside it**, and drag it onto the GitHub page.
-   - **Important:** two folders start with a dot (`.github` and `.streamlit`) and may be hidden.
+   - **Important:** the `.github` folder starts with a dot and may be hidden.
      - **Mac:** in Finder press **Command + Shift + . (period)** to show hidden folders.
      - **Windows:** in File Explorer choose **View → Show → Hidden items**.
 3. Wait until all files finish uploading, then click **Commit changes** at the bottom.
@@ -63,22 +63,16 @@ You need: your GitHub account, and the `dirt-report` folder from the zip file (u
    click **update**, copy the red error text, and paste it to Claude.
 4. Back on the **Code** tab you should now see a `data/tables` folder. That's the real data.
 
-### Step 5 — Put the app online (free)
-1. Go to **share.streamlit.io** and click **Continue with GitHub**. Approve the access request.
-2. Click **Create app** → **Deploy a public app from GitHub**.
-3. Repository: `your-username/dirt-report` · Branch: `main` · Main file path: `streamlit_app.py`.
-4. Under **App URL**, type something like `dirt-report` (if it's free you'll get `dirt-report.streamlit.app`).
-5. Click **Deploy**. The first start takes a few minutes.
+### Step 5 — Put the website online (free)
+1. In your repository, click **Settings** → **Pages** (left menu).
+2. Under **Build and deployment**, set **Source** to **Deploy from a branch**, the branch to `main` and the folder to `/docs`.
+3. Click **Save**. After a few minutes the page shows your website's address.
 
-### Step 6 — Add it to your Cloudflare website
-Simplest: add a link or button to your site pointing to your app address.
-
-To show the app *inside* a page, add this HTML (replace the address with yours):
-
-```html
-<iframe src="https://dirt-report.streamlit.app/?embed=true"
-        style="width:100%; height:900px; border:0;" title="Dirt Report"></iframe>
-```
+### Step 6 — Use your own web address (optional)
+The live site is at **https://dirt.codycantrell.com/**. To set up an address like that:
+1. In Cloudflare, open your domain's **DNS** page and add a **CNAME** record: name `dirt`, target `your-username.github.io`,
+   with the cloud set to grey (**DNS only**).
+2. In GitHub, go to **Settings → Pages**, type the address under **Custom domain**, and click **Save**.
 
 ### Optional — free data token (fewer slow-downs)
 data.texas.gov allows more requests with a free app token:
@@ -90,17 +84,16 @@ data.texas.gov allows more requests with a free app token:
 
 ## Day-to-day
 
-- **Nothing to do.** GitHub collects fresh data every morning; the app picks it up automatically.
-- **Check health** on the app's **Data & methods** page: every source shows its last successful update.
-- **Export leads** from the **Leads** page with the *Download* button (opens in Excel).
+- **Nothing to do.** GitHub collects fresh data every morning; the site picks it up automatically.
+- **Check health** on the site's **Data** page: every source shows its last successful update.
+- **Export leads** from the **Leads Search** page with the *Download* button (opens in Excel).
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| App says "No data has been collected yet" | Do Step 4 (run the update) and wait for the green check. |
-| A source shows **FAILED** on *Data & methods* | The other sources still update. Copy the error message and paste it to Claude. |
-| App shows "This app has gone to sleep" | Normal for free apps with no visitors for a while. Click the button to wake it (about 30 seconds). |
+| Site shows no data | Do Step 4 (run the update) and wait for the green check. |
+| A source shows **FAILED** on the *Data* page | The other sources still update. Copy the error message and paste it to Claude. |
 | Updates stopped | GitHub pauses scheduled jobs in repositories with no activity for 60 days. The daily data saves normally count as activity, but if it happens: **Actions → Update data → Enable workflow**. |
 | `.github` folder didn't upload | In the repository click **Add file → Create new file**, type the name `.github/workflows/update-data.yml`, paste the contents of that file from the zip, and click **Commit changes**. |
 
@@ -109,8 +102,8 @@ data.texas.gov allows more requests with a free app token:
 ## How it works (for the curious)
 
 ```
-data.texas.gov ──► GitHub Actions (daily) ──► data/tables/*.csv ──► Streamlit app
-                    run_update.py                (saved in repo)       streamlit_app.py
+data.texas.gov ──► GitHub Actions (daily) ──► data/tables/*.csv ──► Website (GitHub Pages)
+                    run_update.py                (saved in repo)       docs/
 ```
 
 | File | Role |
@@ -120,10 +113,10 @@ data.texas.gov ──► GitHub Actions (daily) ──► data/tables/*.csv ─�
 | `dirt/relevance.py` | Rules that decide when work is loader-relevant, with plain-language reasons |
 | `dirt/build.py` | Links companies across sources and calculates the sales and rental scores |
 | `dirt/settings.py` | Counties, trades and **score weights** — the place to tune things |
-| `streamlit_app.py` | The web app |
+| `docs/` | The website (see `docs/README.md`) |
 | `tests/` | Automated checks, run before every update. Fixtures are real records copied from data.texas.gov |
 
 **Privacy.** Only business information is shown. Plat applicants' personal names and phone numbers are never stored, and developers listed under a person's name are skipped. For businesses registered to an individual owner, only a business
 name that differs from the owner's name is kept; the owner's name, taxpayer number and street address are never stored.
 
-**Run locally (optional):** `pip install -r requirements.txt`, then `python run_update.py`, then `streamlit run streamlit_app.py`.
+**Run locally (optional):** `pip install -r requirements.txt`, `python run_update.py`, then `python -m http.server` and open `http://localhost:8000/docs/`.

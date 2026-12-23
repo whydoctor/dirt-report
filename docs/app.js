@@ -1,8 +1,7 @@
 /* Dirt Report — GitHub Pages version.
  *
- * A plain web page (no server) that shows the same leads as the Streamlit app.
- * It reads the CSV files the daily update already saves in data/tables/ on GitHub,
- * so nothing else in the repository has to change for this page to stay current.
+ * A plain web page (no server). It reads the CSV files the daily update saves in
+ * data/tables/ on GitHub, so it stays current without being republished.
  */
 "use strict";
 

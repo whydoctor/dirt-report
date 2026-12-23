@@ -153,7 +153,7 @@ AWARDS_SINCE = "2024-11-01"  # the oldest TxDOT bids in the data
 
 def _pdf_text(content: bytes) -> str:
     """Text with each table row kept on one line (works for sideways pages too)."""
-    import pdfplumber  # only needed here, so the app itself never loads it
+    import pdfplumber  # only needed for the award PDFs
     with pdfplumber.open(io.BytesIO(content)) as pdf:
         return "\n".join(page.extract_text() or "" for page in pdf.pages)
 
