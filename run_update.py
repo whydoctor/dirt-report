@@ -40,6 +40,7 @@ def main(net=None, only: list[str] | None = None) -> int:
     failures = 0
     # the contact-detail sources look up companies found by the sources that run before them
     net.targets = lambda: build.lookup_targets(con)
+    net.known_award_dates = lambda: set(db.read(con, "txdot_awards").get("award_date", []))
 
     for source, collect in collectors.COLLECTORS.items():
         if only and source not in only:

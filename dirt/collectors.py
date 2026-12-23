@@ -7,6 +7,7 @@ a dict of cleaned pandas DataFrames plus the raw rows to keep for auditing.
 from __future__ import annotations
 
 import hashlib
+import io
 import re
 import time
 from html.parser import HTMLParser
@@ -132,6 +133,124 @@ def collect_txdot_bids(fetch) -> dict:
         },
         "raw": {"bids": raw_bids, "items": raw_items},
     }
+
+
+# ---------------------------------------------------------------------------
+# TxDOT contract awards  (monthly Transportation Commission lists, PDF)
+# ---------------------------------------------------------------------------
+# The commission's own pages list every meeting. Each agenda links to the lists of highway
+# and maintenance bids it voted on, so new months are found without guessing file names.
+TXDOT_SITE = "https://www.txdot.gov"
+MEETING_PAGES = [
+    TXDOT_SITE + "/about/leadership/texas-transportation-commission/meeting-dates-agendas.html",
+    TXDOT_SITE + "/about/leadership/texas-transportation-commission/archive.html",
+]
+MEETING_FILE = re.compile(r'href="(?:https://www\.txdot\.gov)?(/content/dam/docs/commission/(\d{4})/(\d{2})(\d{2})/([^"/]+)\.pdf)"')
+AWARD_ROW = re.compile(r"(?<![\d-])(\d{4}-\d{2}-\d{3})\b(.*)\b(AWARD|REJECT|DEFER)(?:ED)?\s*$")
+DECISIONS = {"AWARD": "Awarded", "REJECT": "Rejected", "DEFER": "Deferred"}
+AWARDS_SINCE = "2024-11-01"  # the oldest TxDOT bids in the data
+
+
+def _pdf_text(content: bytes) -> str:
+    """Text with each table row kept on one line (works for sideways pages too)."""
+    import pdfplumber  # only needed here, so the app itself never loads it
+    with pdfplumber.open(io.BytesIO(content)) as pdf:
+        return "\n".join(page.extract_text() or "" for page in pdf.pages)
+
+
+def _pdf_links(content: bytes) -> list[str]:
+    import pdfplumber
+    with pdfplumber.open(io.BytesIO(content)) as pdf:
+        return [link["uri"] for page in pdf.pages for link in page.hyperlinks if link.get("uri")]
+
+
+def commission_meetings(pages: list[str]) -> dict[str, dict]:
+    """Meeting date -> {agenda: link, minutes: True once the approved minutes are posted}."""
+    out: dict[str, dict] = {}
+    for page in pages:
+        for path, y, m, d, name in MEETING_FILE.findall(page):
+            row = out.setdefault(f"{y}-{m}-{d}", {"agenda": None, "minutes": False})
+            if name.endswith("agenda"):
+                row["agenda"] = TXDOT_SITE + path
+            elif name.endswith("minutes"):
+                row["minutes"] = True
+    return out
+
+
+def award_list_links(agenda: bytes) -> list[str]:
+    """Links to the bid award lists (item 4a, 4b...) in a meeting agenda. Presentations are skipped."""
+    item = re.search(r"(?<!\d)(\d{1,2})\.\s+Contracts\s+Consider\s+the\s+award", _pdf_text(agenda))
+    if not item:
+        return []
+    wanted = re.compile(rf"/{item[1]}[a-z]\.pdf$")
+    return list(dict.fromkeys(u for u in _pdf_links(agenda) if wanted.search(u)))
+
+
+def is_adopted(text: str) -> bool:
+    """True when the order shows its number and the date it passed (blank before the vote)."""
+    return bool(re.search(r"Date\s+Passed[\s_]+\d{5,6}\s+[A-Z][a-z]+\s+\d{1,2},\s+\d{4}", text))
+
+
+def parse_award_list(text: str, award_date: str, url: str) -> list[dict]:
+    rows, current = [], None
+    for line in text.splitlines():
+        m = AWARD_ROW.search(line)
+        if m:
+            current = {"ccsj": m[1], "award_date": award_date, "decision": DECISIONS[m[3]],
+                       "conditional": "Attachment" in line, "contractor": None, "company_key": None,
+                       "low_bid": None, "source_url": url}
+            rows.append(current)
+            continue
+        if current is None:
+            continue
+        if line.strip().startswith("****") or line.strip().startswith("DISTRICT"):
+            current = None
+            continue
+        if "CONTRACTOR:" in line:
+            name = re.sub(r"\s+C ?O ?N ?T ?R ?A ?C ?T ?(?:OR)? ?AMOUNT.*$", "", line.split("CONTRACTOR:", 1)[1]).strip()
+            if name:
+                current["contractor"], current["company_key"] = names.display(name), names.normalize(name)
+        elif current["contractor"] is None:
+            # the line under the project number holds the low bid (the estimate is on the line above)
+            if "Attachment" in line:
+                current["conditional"] = True
+            amount = re.search(r"\$([\d,]+\.\d{2})", line)
+            if amount and current["low_bid"] is None:
+                current["low_bid"] = _num(amount[1].replace(",", ""))
+    return rows
+
+
+def collect_txdot_awards(get_text, get_bytes, known=frozenset(), today: str | None = None) -> dict:
+    """Award, rejection or deferral of each TxDOT bid, from the monthly commission lists.
+
+    `known` holds meeting dates already saved. Those are skipped, except the newest, which is read
+    again so corrections are picked up. A list counts only once the commission has voted: the order
+    carries its number and date, or the meeting's minutes are posted.
+    """
+    today = today or _now()[:10]
+    meetings = {d: m for d, m in commission_meetings([get_text(u) for u in MEETING_PAGES]).items()
+                if AWARDS_SINCE <= d <= today and m["agenda"]}
+    if not meetings:
+        raise ValueError("No commission meetings found (the TxDOT page may have changed)")
+    newest_known = max((d for d in meetings if d in known), default=None)
+    rows, problems = [], []
+    for day in sorted(meetings):
+        if day in known and day != newest_known:
+            continue
+        try:
+            found = []
+            for url in award_list_links(get_bytes(meetings[day]["agenda"])):
+                text = _pdf_text(get_bytes(url))
+                if meetings[day]["minutes"] or is_adopted(text):
+                    found += parse_award_list(text, day, url)
+            rows += found
+        except Exception as exc:  # noqa: BLE001 - one bad file must not block the other months
+            problems.append(f"{day}: {exc}")
+    for p in problems:
+        print(f"         award list skipped, will retry next run: {p}")
+    if problems and not rows:
+        raise ValueError("; ".join(problems))
+    return {"tables": {"txdot_awards": pd.DataFrame(rows)}, "raw": {"awards": rows, "problems": problems}}
 
 
 # ---------------------------------------------------------------------------
@@ -788,6 +907,7 @@ def collect_state_vendors(get_bytes, targets: dict) -> dict:
 # ---------------------------------------------------------------------------
 COLLECTORS = {
     "txdot_bids": lambda net: collect_txdot_bids(net.socrata),
+    "txdot_awards": lambda net: collect_txdot_awards(net.get_text, net.get_bytes, net.known_award_dates()),
     "txdot_projects": lambda net: collect_txdot_projects(net.socrata),
     "txdot_planholders": lambda net: collect_txdot_planholders(net.socrata),
     "comptroller": lambda net: collect_comptroller(net.socrata),

@@ -16,6 +16,7 @@ every lead to the public record behind it.
 | Source | Agency | What it adds |
 |---|---|---|
 | Bid Tabulations | TxDOT | Every company bidding on TxDOT work in the area, winners, and bid items like *Excavation* or *Riprap* |
+| Transportation Commission award lists | TxDOT | Which bids were awarded, rejected or deferred, and who got the contract (monthly) |
 | Project Information | TxDOT | Upcoming and recent projects, work types, locations, letting dates |
 | Plan Holders | TxDOT | Companies preparing bids right now |
 | Active Sales Tax Permit Holders | Texas Comptroller | Businesses by trade and county, including brand-new ones |

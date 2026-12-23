@@ -665,7 +665,7 @@ def page_data():
 - TxDOT data names **prime bidders**, not their subcontractors.
 - Business registrations show a company **exists** in a trade, not that it is active or growing.
 - Houston permits list addresses only, no companies. Other city and county permits are not included yet.
-- Rank 1 means the **low bidder**; TxDOT's award decision is not in this dataset.
+- **Low bidder** means no award decision is published yet. It changes to **awarded** or **rejected** after TxDOT's monthly award list comes out. Many smaller maintenance contracts never appear on that list, so they stay as low bidder.
 - Nothing here reveals a company's existing equipment, fleet size or purchase plans.
 """)
     disclaimer()

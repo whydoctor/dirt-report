@@ -55,6 +55,13 @@ SOURCES = {
         "page": "https://data.texas.gov/d/de7b-7dna",
         "what": "Every company that bid on a TxDOT-let project in the last 24 months, its rank, and the bid items.",
     },
+    "txdot_awards": {
+        "name": "TxDOT Contract Awards (Transportation Commission)",
+        "agency": "Texas Department of Transportation",
+        "dataset": None,
+        "page": "https://www.txdot.gov/about/leadership/texas-transportation-commission.html",
+        "what": "The monthly list of which TxDOT bids were awarded, rejected or deferred, and the company that got the contract.",
+    },
     "txdot_projects": {
         "name": "TxDOT Project Information",
         "agency": "Texas Department of Transportation",

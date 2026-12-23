@@ -28,6 +28,7 @@ EXPORT_ORDER = {
     "evidence": ["company_key", "source", "date", "ccsj", "detail"],
     "company_counties": ["company_key", "county", "basis"],
     "project_relevance": ["ccsj"],
+    "txdot_results": ["ccsj", "let_date"],
     "source_runs": ["run_at", "source"],
 }
 
@@ -35,6 +36,7 @@ EXPORT_ORDER = {
 KEYS = {
     "txdot_bids": ["ccsj", "company_key"],
     "txdot_let_projects": ["ccsj"],
+    "txdot_awards": ["ccsj", "award_date"],
     "txdot_bid_items": ["ccsj", "item"],
     "txdot_projects": ["project_id"],
     "txdot_planholders": ["ccsj", "company_key"],
