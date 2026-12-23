@@ -9,6 +9,7 @@ import json
 from datetime import date
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from dirt import build, collectors, db, names, relevance, settings
@@ -70,6 +71,17 @@ FAKE_CMBL = "\n".join([
 FAKE_HUB = _vendor_row("3200000000500", "BRAZOS PAVING, INC.", "4 D ST", "BRYAN", "77803", "979.555.0106", cols=21).encode()
 
 
+# Two past meetings (minutes posted for the first only) and one that hasn't happened yet.
+MEETING_PAGE = "".join(f'<a href="/content/dam/docs/commission/{f}.pdf">x</a>' for f in (
+    "2024/1217/agenda", "2024/1217/minutes", "2025/0130/agenda", "2099/0101/agenda"))
+
+
+@pytest.fixture(autouse=True)
+def fake_agenda_links(monkeypatch):
+    """The fake agendas are not PDFs: each links to one award list next to it."""
+    monkeypatch.setattr(collectors, "award_list_links", lambda b: [b.decode().replace("agenda", "4b")])
+
+
 class FakeNet:
     def __init__(self, fail=()):
         self.fail = set(fail)
@@ -94,6 +106,8 @@ class FakeNet:
         return FAKE_USASPENDING if county == settings.COUNTY_FIPS["Waller"] else {"results": [], "page_metadata": {"hasNext": False}}
 
     def get_text(self, url):
+        if url in collectors.MEETING_PAGES:
+            return MEETING_PAGE
         if "dev-reports" in url:
             # minimal stand-in for the Planning Department page: two monthly links
             return ('<a href="/sites/default/files/planning/2026/Plat-Current-Agenda-Spreadsheet-12-17-2026.xlsx">Dec 17</a>'
@@ -101,6 +115,9 @@ class FakeNet:
         return (FIX / "houston_permits.html").read_text()
 
     def get_bytes(self, url):
+        if "/docs/commission/" in url:
+            self.award_files = getattr(self, "award_files", []) + [url]
+            return url.encode() if url.endswith("agenda.pdf") else (FIX / "txdot_awards.pdf").read_bytes()
         if url == settings.STATE_VENDOR_FILES["CMBL"]:
             return FAKE_CMBL
         if url == settings.STATE_VENDOR_FILES["HUB"]:
@@ -113,6 +130,12 @@ def fake_fetch(dataset, params):
     if dataset == settings.SOURCES["txdot_bids"]["dataset"]:
         return load("txdot_bid_items.json") if "specification_description" in params["$select"] else load("txdot_bids.json")
     return {
+        # SYNTHETIC contract records: Diamond R was awarded the debris-removal job it was low bidder on
+        settings.SOURCES["txdot_bonding"]["dataset"]: [
+            {"ccsj": "649991001", "let_date": "2026-12-08T00:00:00.000", "prime_contractor": "DIAMOND R CONTRACTING, LLC"}],
+        settings.SOURCES["txdot_recap"]["dataset"]: [
+            {"controlling_project_id_ccsj": "6499-91-001", "project_actual_let_date": "2026-12-08T00:00:00.000",
+             "contractor": "DIAMOND R CONTRACTING, LLC", "execution_date": "2026-12-20T00:00:00.000"}],
         settings.SOURCES["txdot_projects"]["dataset"]: load("txdot_projects.json"),
         settings.SOURCES["txdot_planholders"]["dataset"]: load("txdot_planholders.json"),
         settings.SOURCES["comptroller"]["dataset"]: load("comptroller.json"),
@@ -454,3 +477,116 @@ def test_materials_only_work_is_capped_at_medium():
                               "classification": None}])
     prel = build.project_relevance(projects, pd.DataFrame(columns=["ccsj", "item"]), pd.DataFrame())
     assert prel.iloc[0]["relevance"] == 2 and "materials only" in prel.iloc[0]["reasons"]
+
+
+# --- TxDOT contract awards ---------------------------------------------------
+# txdot_awards.pdf and txdot_awards_sideways.pdf are single real pages of the commission's
+# December 2024 and October 2025 maintenance lists.
+def test_award_list_reads_awarded_and_rejected():
+    text = collectors._pdf_text((FIX / "txdot_awards.pdf").read_bytes())
+    rows = {r["ccsj"]: r for r in collectors.parse_award_list(text, "2024-12-17", "u")}
+    assert len(rows) == 6
+    assert rows["6471-90-001"]["decision"] == "Rejected"
+    assert rows["6475-66-001"]["decision"] == "Awarded"
+    assert rows["6475-66-001"]["company_key"] == "WALLER COUNTY ASPHALT" and rows["6475-66-001"]["low_bid"] == 125000
+
+
+def test_award_list_reads_sideways_pages():
+    text = collectors._pdf_text((FIX / "txdot_awards_sideways.pdf").read_bytes())
+    rows = collectors.parse_award_list(text, "2025-10-30", "u")
+    assert (rows[0]["ccsj"], rows[0]["contractor"]) == ("6491-29-001", "ROSS SA ENTERPRISE LLC")  # no amount in the name
+    assert all(r["decision"] == "Awarded" and r["contractor"] and r["low_bid"] for r in rows)
+
+
+def test_order_counts_only_after_the_vote():
+    assert collectors.is_adopted("Minute Order Number and Date Passed\n117332 November 20, 2026\n____")
+    assert not collectors.is_adopted("Minute Order Number and Date Passed\n_______\nPage 2 of 2")
+
+
+def test_awards_skip_unvoted_future_and_saved_meetings():
+    net = FakeNet()
+    df = collectors.collect_txdot_awards(net.get_text, net.get_bytes)["tables"]["txdot_awards"]
+    assert set(df["award_date"]) == {"2024-12-17"}          # Jan 2025 has no vote on record yet
+    assert not any("2099" in u for u in net.award_files)
+    net = FakeNet()
+    collectors.collect_txdot_awards(net.get_text, net.get_bytes, known={"2024-12-17", "2025-01-30"})
+    assert not any("2024/1217" in u for u in net.award_files)   # only the newest saved month is read again
+
+
+def _bids(*rows):
+    return pd.DataFrame([dict(zip(("ccsj", "company_key", "vendor_name", "won", "bid_amount", "let_date"), r)) for r in rows])
+
+
+def _awards(*rows):
+    return pd.DataFrame([dict(zip(("ccsj", "award_date", "decision", "company_key", "low_bid"), r),
+                              conditional=0, contractor="Someone", source_url="u") for r in rows])
+
+
+def test_award_results_and_roles():
+    bids = _bids(("A", "LOW", "Low", True, 10.0, "2026-01-05"), ("A", "NEXT", "Next", False, 12.0, "2026-01-05"),
+                 ("B", "LOW", "Low", True, 20.0, "2026-01-05"), ("C", "LOW", "Low", True, 30.0, "2026-01-05"),
+                 ("D", "LOW", "Low", True, 40.0, "2026-01-05"))
+    res = build.txdot_results(bids, _awards(
+        ("A", "2026-01-29", "Awarded", "LOW", 10.0), ("B", "2026-01-29", "Rejected", "LOW", 20.0),
+        ("C", "2026-01-29", "Awarded", "SOMEONE NOT BIDDING", 99.0)))
+    got = res.set_index(["ccsj", "let_date"]).to_dict("index")
+    def role(i):
+        b = bids.iloc[i]
+        return build.award_role(b, got.get((b["ccsj"], b["let_date"])), "as before")
+    assert role(0) == ("TxDOT contract awarded", True)
+    assert role(1) == ("as before", False)
+    assert role(2) == ("TxDOT low bid (rejected)", False)      # a rejected bid is not a win
+    # awarded to a company that isn't among the saved bids: the low bidder must not be shown as the winner
+    assert role(3) == ("TxDOT low bid (not awarded)", False) and got[("C", "2026-01-05")]["contractor"] == "Someone"
+    assert role(4) == ("as before", False)                     # no decision published: a low bid, not a win
+
+
+def test_award_to_a_higher_bidder_follows_the_name_not_the_rank():
+    bids = _bids(("A", "LOW", "Low", True, 10.0, "2026-01-05"), ("A", "THIRD", "Third", False, 15.0, "2026-01-05"))
+    res = build.txdot_results(bids, _awards(("A", "2026-01-29", "Awarded", "THIRD", 15.0))).iloc[0].to_dict()
+    assert build.award_role(bids.iloc[0], res, "TxDOT low bidder") == ("TxDOT low bid (not awarded)", False)
+    assert build.award_role(bids.iloc[1], res, "TxDOT bid (rank 3)") == ("TxDOT contract awarded", True)
+
+
+def test_old_rejection_does_not_apply_to_a_new_letting():
+    bids = _bids(("A", "FIRST", "First", True, 9.0, "2024-12-03"), ("A", "SECOND", "Second", True, 5.0, "2025-04-15"))
+    res = build.txdot_results(bids, _awards(("A", "2024-12-17", "Rejected", "FIRST", 9.0)))
+    assert list(res["let_date"]) == ["2024-12-03"]
+
+
+def test_shortened_contractor_name_matches_on_amount():
+    bids = _bids(("A", "NORTH TEXAS TRAFFIC SYSTEMS CONSTRUCTION GROUP", "North Texas", True, 877015.15, "2026-11-03"))
+    res = build.txdot_results(bids, _awards(("A", "2026-11-20", "Awarded", "NORTH TEXAS TRAFFIC", 877015.15)))
+    assert res.iloc[0]["company_key"] == "NORTH TEXAS TRAFFIC SYSTEMS CONSTRUCTION GROUP"
+
+
+def _signed(*rows):
+    return pd.DataFrame([dict(zip(("ccsj", "let_date", "company_key", "contractor", "signed_date"), r), source_url="u") for r in rows])
+
+
+def test_contract_records_confirm_awards_missing_from_the_lists():
+    bids = _bids(("A", "LOW", "Low", True, 10.0, "2026-01-05"), ("A", "NEXT", "Next", False, 12.0, "2026-01-05"),
+                 ("B", "LOW", "Low", True, 20.0, "2026-01-05"), ("C", "LOW", "Low", True, 30.0, "2026-01-05"),
+                 ("D", "LOW", "Low", True, 40.0, "2026-01-05"))
+    contracts = {"txdot_recap": _signed(("A", "2026-01-05", "NEXT", "Next", "2026-02-01"),   # not the low bidder
+                                        ("C", "2025-06-01", "LOW", "Low", "2025-07-01"),     # an older letting
+                                        ("D", "2026-01-05", "LOW", "Low", None), ("D", "2026-01-05", "OTHER", "Other", None)),
+                 "txdot_bonding": _signed(("B", "2026-01-05", "LOW", "Low", None))}
+    res = build.txdot_results(bids, _awards(("B", "2026-01-29", "Rejected", "LOW", 20.0)), contracts).set_index("ccsj")
+    assert res.loc["A", "company_key"] == "NEXT" and res.loc["A", "confirmed_by"] == "txdot_recap"
+    assert build.award_role(bids.iloc[0], res.loc["A"].to_dict(), "x") == ("TxDOT low bid (not awarded)", False)
+    assert build.award_role(bids.iloc[1], res.loc["A"].to_dict(), "x") == ("TxDOT contract awarded", True)
+    assert res.loc["B", "decision"] == "Rejected"
+    assert "C" not in res.index and "D" not in res.index       # wrong letting, or two different names: don't guess
+
+
+def test_contract_numbers_match_with_or_without_dashes(built_db):
+    for table in ("txdot_bonding", "txdot_recap"):
+        assert list(db.read(built_db, table)["ccsj"]) == ["6499-91-001"]
+
+
+def test_lowest_bids_filter_keeps_awards_and_waiting_low_bids():
+    from dirt import ui
+    ev = pd.DataFrame({"source": "txdot_bids", "won": [True, False, False, False],
+                       "role": ["TxDOT contract awarded", "TxDOT low bidder", "TxDOT low bid (rejected)", "TxDOT bid (rank 2)"]})
+    assert list(ui.in_record_groups(ev, ["Lowest bids"])) == [True, True, False, False]

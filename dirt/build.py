@@ -2,6 +2,7 @@
 
 Output tables:
   project_relevance  - loader relevance + reasons for every TxDOT project
+  txdot_results      - TxDOT decision (awarded/rejected/deferred) per project letting
   evidence           - one row per public record linked to a company
   companies          - one row per company with facts, scores and explanations
   company_counties   - which counties each company is documented in, and why
@@ -60,6 +61,79 @@ def project_relevance(let_projects, items, upcoming) -> pd.DataFrame:
                      "reasons": "; ".join(reasons), "basis": "project description"})
         seen.add(p["ccsj"])
     return pd.DataFrame(rows, columns=["ccsj", "relevance", "reasons", "basis"])
+
+
+def txdot_results(bids: pd.DataFrame, awards: pd.DataFrame, contracts: dict | None = None) -> pd.DataFrame:
+    """TxDOT's published decision for each project letting. One row per project and letting date.
+
+    awards     the monthly commission lists (awarded, rejected or deferred)
+    contracts  source name -> signed contracts, which confirm awards the lists don't cover
+
+    A project can be let again after a rejection, so a decision only applies to bids opened before it
+    and after any earlier letting. The winner is always the contractor TxDOT names, whatever its bid
+    rank, even if that name is not among the saved bids.
+    """
+    cols = ["ccsj", "let_date", "decision", "award_date", "conditional", "company_key", "contractor", "confirmed_by", "source_url"]
+    if bids.empty:
+        return pd.DataFrame(columns=cols)
+    by_project = dict(tuple(awards.sort_values("award_date").groupby("ccsj"))) if not awards.empty else {}
+    signed: dict[tuple, dict] = {}
+    for source, df in (contracts or {}).items():
+        if df.empty:
+            continue
+        for key, g in df.groupby(["ccsj", "let_date"]):
+            if g["company_key"].nunique() == 1:  # two different contractors on one record: don't guess
+                signed.setdefault(key, {**g.iloc[0].to_dict(), "confirmed_by": source})
+
+    rows = []
+    for ccsj, g in bids.dropna(subset=["let_date"]).groupby("ccsj"):
+        lets = sorted(g["let_date"].unique())
+        for let, following in zip(lets, lets[1:] + ["9999"]):
+            row = None
+            if ccsj in by_project:
+                a = by_project[ccsj]
+                a = a[(a["award_date"] >= let) & (a["award_date"] < following)]
+                if not a.empty:
+                    a = a.iloc[-1]
+                    row = {"decision": a["decision"], "award_date": a["award_date"], "confirmed_by": "txdot_awards",
+                           "conditional": int(str(a["conditional"]) in ("1", "1.0", "True")), "source_url": a["source_url"]}
+            if (row is None or row["decision"] == "Deferred") and (ccsj, let) in signed:
+                a = signed[(ccsj, let)]
+                row = {"decision": "Awarded", "award_date": a.get("signed_date"), "confirmed_by": a["confirmed_by"],
+                       "conditional": 0, "source_url": a["source_url"]}
+            if row is None:
+                continue
+            if row["decision"] == "Awarded":
+                winner = _awarded_bid(g[g["let_date"] == let], a)
+                row["company_key"] = winner["company_key"] if winner is not None else a["company_key"]
+                row["contractor"] = winner["vendor_name"] if winner is not None else a["contractor"]
+            rows.append({"ccsj": ccsj, "let_date": let, **row})
+    return pd.DataFrame(rows, columns=cols)
+
+
+def _awarded_bid(bids: pd.DataFrame, award):
+    """The bid that got the contract: same company name, or (names are sometimes cut short) same amount."""
+    hit = bids[bids["company_key"] == award["company_key"]]
+    if hit.empty and pd.notna(award.get("low_bid")):
+        hit = bids[(bids["bid_amount"] - award["low_bid"]).abs() < 0.01]
+    return hit.iloc[0] if len(hit) == 1 else None
+
+
+def award_role(bid, result: dict | None, role: str) -> tuple[str, bool]:
+    """(record label, counts as a win) for one TxDOT bid.
+
+    Only an award TxDOT has published counts as a win. Until then a low bid is just a low bid.
+    """
+    low = bool(bid.get("won"))
+    if not result:
+        return role, False
+    if result["decision"] == "Awarded":  # by name, never by bid rank
+        if bid["company_key"] == result["company_key"]:
+            return "TxDOT contract awarded", True
+        return ("TxDOT low bid (not awarded)" if low else role), False
+    if low:
+        return f"TxDOT low bid ({result['decision'].lower()})", False
+    return role, False
 
 
 # ---------------------------------------------------------------------------
@@ -188,6 +262,8 @@ def build(con, today: date | None = None) -> dict:
 
     bids = db.read(con, "txdot_bids")
     let_projects = db.read(con, "txdot_let_projects")
+    results = txdot_results(bids, db.read(con, "txdot_awards"), {t: db.read(con, t) for t in ("txdot_recap", "txdot_bonding")})
+    db.write(con, "txdot_results", results)
     items = db.read(con, "txdot_bid_items")
     upcoming = db.read(con, "txdot_projects")
     planholders = _current(db.read(con, "txdot_planholders"), con, "txdot_planholders")
@@ -216,6 +292,8 @@ def build(con, today: date | None = None) -> dict:
     def canon(key):
         return alias.get(key, key)
 
+    result_map = results.set_index(["ccsj", "let_date"]).to_dict("index") if not results.empty else {}
+
     # --- evidence ---------------------------------------------------------
     ev = []
     if not bids.empty:
@@ -225,6 +303,7 @@ def build(con, today: date | None = None) -> dict:
             rank = b.get("rank")
             role = "TxDOT low bidder" if b.get("won") else (
                 f"TxDOT bid (rank {int(rank)})" if pd.notna(rank) and rank not in (0, 901) else "TxDOT bid")
+            role, won = award_role(b, result_map.get((b["ccsj"], b.get("let_date"))), role)
             ev.append({
                 "company_key": canon(b["company_key"]), "name": b["vendor_name"],
                 "source": "txdot_bids", "role": role, "date": b.get("let_date"),
@@ -232,7 +311,7 @@ def build(con, today: date | None = None) -> dict:
                 "detail": f"{p.get('project_name') or ''} — {p.get('description') or ''}".strip(" —"),
                 "amount": b.get("bid_amount"), "relevance": r["relevance"],
                 "relevance_reasons": r["reasons"], "ccsj": b["ccsj"],
-                "working_days": p.get("working_days"), "won": bool(b.get("won")),
+                "working_days": p.get("working_days"), "won": won,
                 "url": b.get("source_url"),
             })
     if not planholders.empty:
@@ -418,7 +497,7 @@ def _company_row(key, g, biz_by_key, today, cutoff_24m, contact=None) -> dict:
         "counties": ", ".join(sorted(g["county"].unique())),
         "county_count": f["counties"],
         "sources": ", ".join(sorted(g["source"].unique())),
-        "txdot_wins_24m": f["wins"],
+        "txdot_wins_24m": len(wins),
         "txdot_bids_24m": f["bids"],
         "txdot_won_value_24m": float(wins["amount"].fillna(0).sum()) if not wins.empty else 0.0,
         "bidding_now": f["bidding_now"],

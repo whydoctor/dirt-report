@@ -22,6 +22,12 @@ const COUNTIES = ["Austin", "Brazoria", "Brazos", "Burleson", "Chambers", "Color
 const SOURCES = {
   txdot_bids: { name: "TxDOT Bid Tabulations", agency: "Texas Department of Transportation", page: "https://data.texas.gov/d/de7b-7dna",
     what: "Every company that bid on a TxDOT-let project in the last 24 months, its rank, and the bid items." },
+  txdot_awards: { name: "TxDOT Contract Awards (Transportation Commission)", agency: "Texas Department of Transportation", page: "https://www.txdot.gov/about/leadership/texas-transportation-commission.html",
+    what: "The monthly list of which TxDOT bids were awarded, rejected or deferred, and the company that got the contract." },
+  txdot_bonding: { name: "TxDOT Contract Bonding (awarded contracts)", agency: "Texas Department of Transportation", page: "https://data.texas.gov/d/jrm5-pjax",
+    what: "Awarded TxDOT contracts with the prime contractor, including smaller maintenance contracts that are not on the monthly award list." },
+  txdot_recap: { name: "TxDOT Recapitulation (contracts under way)", agency: "Texas Department of Transportation", page: "https://data.texas.gov/d/h3h6-qwdh",
+    what: "The contractor on each TxDOT contract that is signed or under way. Used only to confirm who was awarded a bid." },
   txdot_projects: { name: "TxDOT Project Information", agency: "Texas Department of Transportation", page: "https://data.texas.gov/d/drau-zphx",
     what: "Upcoming and recently let TxDOT projects: work type, location, estimated cost and letting dates." },
   txdot_planholders: { name: "TxDOT Plan Holders", agency: "Texas Department of Transportation", page: "https://data.texas.gov/d/jd6h-b87p",
@@ -52,7 +58,7 @@ const LEAD_TYPES = {
   "Business listing": "An existing business registered in a loader-heavy trade (landscaping, site prep, utilities, concrete…) with no project records yet. Useful for prospecting by trade.",
 };
 
-// "Contract bids" holds every bid and federal contract; "Lowest bids" only TxDOT low bidders and federal contracts.
+// "Contract bids" holds every bid and federal contract; "Lowest bids" only TxDOT awards, low bidders still waiting on a decision, and federal contracts.
 const RECORD_GROUPS = {
   txdot_bids: "Contract bids", usaspending: "Contract bids", txdot_planholders: "Bidding now",
   tceq_industrial: "New permits", tceq_wastewater: "New permits", tceq_concrete: "New permits",
@@ -62,7 +68,7 @@ const FEED_GROUPS = ["New permits", "New subdivisions", "Contract bids", "Lowest
 const FIT_COLORS = { High: "#EE863D", Medium: "#F0A573", Low: "#6B7280", None: "#6B7280" };
 
 const TABLES = ["companies", "evidence", "company_counties", "txdot_projects", "txdot_let_projects", "project_relevance",
-  "txdot_bids", "txdot_planholders", "tceq_industrial", "tceq_wastewater", "site_permits", "source_runs"];
+  "txdot_bids", "txdot_results", "txdot_planholders", "tceq_industrial", "tceq_wastewater", "site_permits", "source_runs"];
 const NUMBER_COLS = ["sales_score", "rental_score", "txdot_wins_24m", "federal_awards_24m", "recent_permits", "amount",
   "relevance", "rank", "bid_amount", "estimated_cost", "engineer_estimate", "working_days", "latitude", "longitude", "rows"];
 
@@ -187,6 +193,7 @@ async function loadAll() {
   const tables = await Promise.all(TABLES.map((t) => loadTable(t).catch(() => [])));
   TABLES.forEach((t, i) => (D[t] = tables[i]));
   D.companyByKey = new Map(D.companies.map((c) => [c.company_key, c]));
+  D.resultOf = new Map(D.txdot_results.map((a) => [`${a.ccsj}|${a.let_date}`, a]));
   D.countiesOf = new Map();
   for (const r of D.company_counties) {
     if (!D.countiesOf.has(r.company_key)) D.countiesOf.set(r.company_key, new Set());
@@ -205,7 +212,8 @@ function companiesIn(counties) {
 
 function inRecordGroups(e, picked) {
   if (picked.includes(RECORD_GROUPS[e.source])) return true;
-  if (picked.includes("Lowest bids")) return (e.source === "txdot_bids" && isWon(e.won)) || e.source === "usaspending";
+  const waiting = ["TxDOT low bidder", "TxDOT low bid (deferred)"].includes(e.role);
+  if (picked.includes("Lowest bids")) return (e.source === "txdot_bids" && (isWon(e.won) || waiting)) || e.source === "usaspending";
   return false;
 }
 
@@ -246,7 +254,7 @@ function recordTag(v) {
   const m = String(v).match(/^(.*?)\s*\(\+(\d+) more\)$/);
   const text = m ? m[1] : String(v);
   const t = text.toLowerCase();
-  const kind = t.includes("subdivision") ? "subdivision" : /bid/.test(t) ? "bid" : t.includes("contract") ? "contract" : t.includes("permit") ? "permit" : "";
+  const kind = t.includes("subdivision") ? "subdivision" : /bid/.test(t) ? "bid" : t.includes("contract awarded") ? "awarded" : t.includes("contract") ? "contract" : t.includes("permit") ? "permit" : "";
   return `<span class="record${kind ? " " + kind : ""}"><b>${esc(text)}</b>${m ? `<small>+${m[2]} more</small>` : ""}</span>`;
 }
 
@@ -268,7 +276,7 @@ const COL = {
 };
 const cols = (...keys) => keys.map((k) => (typeof k === "string" ? { key: k, ...COL[k] } : { ...COL[k.key], ...k }));
 
-function dataTable(rows, columns, { onClick, height, page = 200 } = {}) {
+function dataTable(rows, columns, { onClick, canClick = () => true, height, page = 200 } = {}) {
   const wrap = html(`<div><div class="table-wrap"${height ? ` style="max-height:${height}px"` : ""}></div><div class="more"></div></div>`);
   let sortKey = null, asc = false, shown = page;
   const draw = () => {
@@ -278,7 +286,7 @@ function dataTable(rows, columns, { onClick, height, page = 200 } = {}) {
       if (asc) { const filled = list.filter((r) => !blank(r[sortKey])).reverse(); list = filled.concat(list.filter((r) => blank(r[sortKey]))); }
     }
     const head = columns.map((c) => `<th data-k="${c.key}" class="${["score", "money", "num"].includes(c.type) ? "num" : ""}"${c.width ? ` style="width:${c.width}"` : ""}>${esc(c.label)}${sortKey === c.key ? `<span class="arrow">${asc ? "↑" : "↓"}</span>` : ""}</th>`).join("");
-    const body = list.slice(0, shown).map((r, i) => `<tr data-i="${i}"${onClick ? ' class="clickable"' : ""}>${columns.map((c) => {
+    const body = list.slice(0, shown).map((r, i) => `<tr data-i="${i}"${onClick && canClick(r) ? ' class="clickable"' : ""}>${columns.map((c) => {
       const v = r[c.key];
       if (c.type === "score") return `<td>${scoreCell(v, c.key === "rental_score")}</td>`;
       if (c.type === "record") return `<td>${recordTag(v)}</td>`;
@@ -296,7 +304,7 @@ function dataTable(rows, columns, { onClick, height, page = 200 } = {}) {
       if (sortKey === k) asc = !asc; else { sortKey = k; asc = !["score", "money", "num"].includes(columns.find((c) => c.key === k).type) && k !== "date"; }
       draw();
     }));
-    if (onClick) wrap.firstElementChild.querySelectorAll("tbody tr").forEach((tr) => tr.addEventListener("click", (e) => {
+    if (onClick) wrap.firstElementChild.querySelectorAll("tbody tr.clickable").forEach((tr) => tr.addEventListener("click", (e) => {
       if (e.target.closest("a")) return;
       onClick(list[Number(tr.dataset.i)]);
     }));
@@ -392,6 +400,7 @@ function companyDetail(root, key, inDialog = false) {
     const [page, rec] = readableSource(e.url);
     return { ...e, date: str(e.date).slice(0, 10), url: page, record_no: rec };
   });
+  const hasProject = (e) => !blank(e.ccsj) && (D.txdot_projects.some((p) => p.ccsj === e.ccsj) || D.txdot_let_projects.some((p) => p.ccsj === e.ccsj));
   const meta = [c.trade, c.city].filter((x) => !blank(x) && x !== "—");
   const loader = !blank(c.relevance_reasons) ? c.relevance_reasons : "No loader-related work found in the public records yet.";
   root.appendChild(frag(`
@@ -407,14 +416,32 @@ function companyDetail(root, key, inDialog = false) {
     </div>
     <p class="caption">Loader fit shows possible equipment uses based on the documented work, not a confirmed need.
       Dirt Report has no information about this company's fleet or purchase plans.</p>
-    <p style="margin:1.5rem 0 0.5rem"><b>Public records</b></p>`));
-  root.appendChild(dataTable(ev.map((e) => ({ ...e, role: e.role })), cols("date", "role", "county", { key: "detail", label: "Details" }, "amount", "url", "record_no")));
+    <p style="margin:1.5rem 0 0.5rem"><b>Public records</b></p>
+    ${ev.some(hasProject) ? '<p class="caption">Click a TxDOT record to see the project.</p>' : ""}`));
+  root.appendChild(dataTable(ev.map((e) => ({ ...e, role: e.role })), cols("date", "role", "county", { key: "detail", label: "Details" }, "amount", "url", "record_no"),
+    { canClick: hasProject, onClick: (e) => openProject(e.ccsj) }));
   root.appendChild(html(`<p class="caption">Source opens the public dataset's web page. Search there for the record number to find this entry.</p>`));
 }
 
 // ---------------------------------------------------------------------------
 // Project details (TxDOT)
 // ---------------------------------------------------------------------------
+// TxDOT's award lists and contract records decide who won; until then the lowest bid is only a "Low bidder".
+const resultOf = (b) => D.resultOf.get(`${b.ccsj}|${b.let_date}`);
+function bidRole(b) {
+  const award = resultOf(b);
+  const low = b.rank === 1;
+  if (award && award.decision === "Awarded" && b.company_key === award.company_key) return "Contract awarded";
+  if (award && low) return award.decision === "Awarded" ? "Low bid (not awarded)" : `Low bid (${award.decision.toLowerCase()})`;
+  return low ? "Low bidder" : blank(b.rank) ? "Bidder" : `Bidder (rank ${b.rank})`;
+}
+
+function awardLine(a) {
+  if (a.decision === "Awarded" && a.confirmed_by !== "txdot_awards") return `Awarded to ${a.contractor}.${blank(a.award_date) ? "" : ` Contract signed ${a.award_date}.`}`;
+  if (a.decision === "Awarded") return `Awarded to ${a.contractor} on ${a.award_date}${isWon(a.conditional) ? ". The award depended on conditions such as outside funding" : ""}.`;
+  return a.decision === "Rejected" ? `TxDOT rejected the bids on ${a.award_date}.` : `TxDOT put off the award decision on ${a.award_date}.`;
+}
+
 function projectDetail(root, ccsj) {
   const rows = D.txdot_projects.filter((p) => p.ccsj === ccsj);
   const letRows = D.txdot_let_projects.filter((p) => p.ccsj === ccsj);
@@ -438,9 +465,12 @@ function projectDetail(root, ccsj) {
     <p style="margin:1.25rem 0 0.5rem"><b>Companies on this project</b> ${label("fact")}</p>`));
   const bids = D.txdot_bids.filter((b) => b.ccsj === ccsj).sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
   const holders = D.txdot_planholders.filter((h) => h.ccsj === ccsj);
+  const award = bids.map(resultOf).filter(Boolean).sort((a, b) => (a.let_date < b.let_date ? 1 : -1))[0]; // newest decision
+  const rebid = award && bids.map((b) => str(b.let_date)).sort().pop() > award.let_date ? ` It was bid again on ${bids.map((b) => str(b.let_date)).sort().pop()}.` : "";
+  if (award) root.appendChild(html(`<p class="caption">${esc(awardLine(award) + rebid)} <a href="${esc(award.source_url)}" target="_blank" rel="noopener">${award.confirmed_by === "txdot_awards" ? "See TxDOT's award list</a>" : `See TxDOT's contract records</a> and search for ${esc(award.confirmed_by === "txdot_bonding" ? ccsj.replace(/-/g, "") : ccsj)}`}</p>`));
   let people = [
     ...bids.map((b) => ({ company_key: b.company_key, name: b.vendor_name, amount: b.bid_amount,
-      role: b.rank === 1 ? "Low bidder" : blank(b.rank) ? "Bidder" : `Bidder (rank ${b.rank})` })),
+      role: bidRole(b) })),
     ...holders.map((h) => ({ company_key: h.company_key, name: h.vendor_name, amount: null, role: "Holds plans (bidding now)" })),
   ];
   if (!people.length) {
@@ -667,10 +697,16 @@ function pageCompanies(main) {
 function projectContacts() {
   const out = new Map();
   for (const [ccsj, g0] of groupBy(D.txdot_bids, "ccsj")) {
-    const g = g0.slice().sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
+    const newest = g0.reduce((d, b) => (str(b.let_date) > d ? str(b.let_date) : d), ""); // a rejected project can be bid again
+    const g = g0.filter((b) => str(b.let_date) === newest).sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
+    const winner = g.find((b) => bidRole(b) === "Contract awarded");
     const low = g.filter((b) => isWon(b.won));
-    const pick = low[0] || g[0];
-    out.set(ccsj, { contact: `Low bidder: ${pick.vendor_name}` + (g.length > 1 ? ` (+${g.length - 1} bidders)` : ""), contact_key: pick.company_key });
+    const pick = winner || low[0] || g[0];
+    const role = bidRole(pick);
+    const given = resultOf(pick);
+    const outsider = !winner && given && given.decision === "Awarded"; // awarded to a company with no saved bid
+    const what = winner ? "Awarded" : role.startsWith("Low bid (") ? role : "Low bidder";
+    out.set(ccsj, { contact: (outsider ? `Awarded: ${given.contractor}` : `${what}: ${pick.vendor_name}`) + (g.length > 1 ? ` (+${g.length - 1} bidders)` : ""), contact_key: pick.company_key });
   }
   for (const [ccsj, g] of groupBy(D.txdot_planholders, "ccsj")) {
     if (out.has(ccsj)) continue;
@@ -826,7 +862,8 @@ function pageData(main) {
       <li>TxDOT data names <b>prime bidders</b>, not their subcontractors.</li>
       <li>Business registrations show a company <b>exists</b> in a trade, not that it is active or growing.</li>
       <li>Houston permits list addresses only, no companies. Other city and county permits are not included yet.</li>
-      <li>Rank 1 means the <b>low bidder</b>; TxDOT's award decision is not in this dataset.</li>
+      <li><b>Low bidder</b> means no award decision is published yet. It changes to <b>awarded</b> or <b>rejected</b>
+        once TxDOT's award lists or contract records show it. Only confirmed awards count as wins. Some maintenance contracts never appear in those records, so they stay as low bidder.</li>
       <li>Nothing here reveals a company's existing equipment, fleet size or purchase plans.</li>
     </ul>
     ${disclaimer()}`));

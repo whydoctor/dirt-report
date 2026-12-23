@@ -370,12 +370,23 @@ def page_companies():
 def _project_contacts(data) -> pd.DataFrame:
     """For each TxDOT project: who to contact (low bidder, other bidders, plan holders)."""
     bids, ph = data["txdot_bids"], data.get("txdot_planholders", pd.DataFrame())
+    res = data.get("txdot_results", pd.DataFrame())
+    results = {(r["ccsj"], r["let_date"]): r for _, r in res.iterrows()}
     rows = {}
     if not bids.empty:
         for ccsj, g in bids.sort_values("rank").groupby("ccsj"):
+            g = g[g["let_date"] == g["let_date"].max()]  # a rejected project can be bid again
+            r = results.get((ccsj, g["let_date"].iloc[0])) if not g.empty else None
+            if r is not None and r["decision"] == "Awarded":
+                rows[ccsj] = {"ccsj": ccsj, "contact": f"Awarded: {r['contractor']}" + (f" (+{len(g) - 1} bidders)" if len(g) > 1 else ""),
+                              "contact_key": r["company_key"]}
+                continue
+            if g.empty:
+                continue
+            what = f"Low bid ({r['decision'].lower()})" if r is not None else "Low bidder"
             low = g[g["won"].astype(str).isin(["True", "1", "true"])]
             low_name = low["vendor_name"].iloc[0] if not low.empty else g["vendor_name"].iloc[0]
-            rows[ccsj] = {"ccsj": ccsj, "contact": f"Low bidder: {low_name}" + (f" (+{len(g) - 1} bidders)" if len(g) > 1 else ""),
+            rows[ccsj] = {"ccsj": ccsj, "contact": f"{what}: {low_name}" + (f" (+{len(g) - 1} bidders)" if len(g) > 1 else ""),
                           "contact_key": low["company_key"].iloc[0] if not low.empty else g["company_key"].iloc[0]}
     if not ph.empty:
         for ccsj, g in ph.groupby("ccsj"):
@@ -525,7 +536,7 @@ def project_dialog(ccsj: str):
     ph = data.get("txdot_planholders", pd.DataFrame())
     h = ph[ph["ccsj"] == ccsj] if not ph.empty else ph
     people = pd.concat([
-        b.assign(role=b["rank"].map(lambda r: "Low bidder" if r == 1 else f"Bidder (rank {int(r)})" if pd.notna(r) else "Bidder"))[["company_key", "vendor_name", "role", "bid_amount"]] if not b.empty else pd.DataFrame(),
+        b.assign(role=[ui.bid_label(x, data.get("txdot_results", pd.DataFrame())) for _, x in b.iterrows()])[["company_key", "vendor_name", "role", "bid_amount"]] if not b.empty else pd.DataFrame(),
         h.assign(role="Holds plans (bidding now)", bid_amount=None)[["company_key", "vendor_name", "role", "bid_amount"]] if not h.empty else pd.DataFrame(),
     ], ignore_index=True)
     st.markdown(f"**Companies on this project** {ui.label('fact')}")
@@ -665,7 +676,7 @@ def page_data():
 - TxDOT data names **prime bidders**, not their subcontractors.
 - Business registrations show a company **exists** in a trade, not that it is active or growing.
 - Houston permits list addresses only, no companies. Other city and county permits are not included yet.
-- Rank 1 means the **low bidder**; TxDOT's award decision is not in this dataset.
+- **Low bidder** means no award decision is published yet. It changes to **awarded** or **rejected** once TxDOT's award lists or contract records show it. Only confirmed awards count as wins. Some maintenance contracts never appear in those records, so they stay as low bidder.
 - Nothing here reveals a company's existing equipment, fleet size or purchase plans.
 """)
     disclaimer()
