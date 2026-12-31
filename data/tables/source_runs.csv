@@ -483,3 +483,24 @@ run_at,source,status,rows,message
 2026-12-31 17:58:54,txdot_projects,ok,1594,
 2026-12-31 17:58:54,txdot_recap,ok,453,
 2026-12-31 17:58:54,usaspending,ok,430,
+2026-12-31 22:52:06,comptroller,ok,5810,
+2026-12-31 22:52:06,franchise_tax,ok,997,
+2026-12-31 22:52:06,houston_permits,ok,61,
+2026-12-31 22:52:06,houston_plats,ok,416,
+2026-12-31 22:52:06,state_vendors,ok,186,
+2026-12-31 22:52:06,tceq_concrete,ok,246,
+2026-12-31 22:52:06,tceq_industrial,ok,571,
+2026-12-31 22:52:06,tceq_wastewater,ok,92,
+2026-12-31 22:52:06,txdot_awards,failed,0,"SourceError: HTTP 403: <html>
+<head><title>403 Forbidden</title></head>
+<body>
+<center><h1>403 Forbidden</h1></center>
+</body>
+</html>
+"
+2026-12-31 22:52:06,txdot_bids,ok,14349,
+2026-12-31 22:52:06,txdot_bonding,ok,586,
+2026-12-31 22:52:06,txdot_planholders,ok,132,
+2026-12-31 22:52:06,txdot_projects,ok,1594,
+2026-12-31 22:52:06,txdot_recap,ok,453,
+2026-12-31 22:52:06,usaspending,ok,430,
